@@ -7,7 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { at, rot, mat, rbox, shadows } from './kit.js';
 import { createAvatar } from './avatar.js';
 import * as P from './props.js';
-import { STEPS, UI, PROJECTS, CONTACT } from './content.js';
+import { STATIONS, UI, PROJECTS, CONTACT } from './content.js';
 
 const $ = (id) => document.getElementById(id);
 const stage = $('deskStage');
@@ -97,7 +97,6 @@ addClickable('projects', projScreen, 0.6);
 addClickable('diploma', diploma, 0.45);
 addClickable('badge', badge, 0.22);
 addClickable('skills', books, 0.45);
-addClickable('mug', mug, 0.42);
 addClickable('card', card, 0.18);
 addClickable('workflow', cork, 0.52);
 addClickable('speaker', music, 0.65);
@@ -152,143 +151,90 @@ const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 
 // ---------- UI-Elemente ----------
 const ui = {
-  caption: $('tourCaption'), kicker: $('tourKicker'), title: $('tourTitle'), text: $('tourText'), count: $('tourCount'),
-  bar: $('tourBar'), play: $('tourPlay'), prev: $('tourPrev'), next: $('tourNext'), more: $('tourMore'), explore: $('tourExplore'),
-  start: $('tourStart'), panel: $('deskPanel'), panelTitle: $('deskPanelTitle'), panelBody: $('deskPanelBody'), panelClose: $('deskPanelClose'),
+  dock: $('deskDock'), panel: $('deskPanel'), panelTitle: $('deskPanelTitle'), panelKicker: $('deskPanelKicker'), panelBody: $('deskPanelBody'),
+  panelClose: $('deskPanelClose'), panelPrev: $('deskPanelPrev'), panelNext: $('deskPanelNext'),
   markers: $('deskMarkers'), tooltip: $('deskTooltip'), hint: $('deskHint'), card: $('bizCard'), cardInner: $('bizCardInner'), cardClose: $('bizCardClose')
 };
+const stationByTarget = (t) => STATIONS.find((s) => s.target === t);
+const targetToStation = { avatar: 'about', data: 'origin', diploma: 'lehre', badge: 'work', projects: 'projects', skills: 'skills', workflow: 'skills', speaker: 'life', card: 'card' };
+const labelFor = (key) => { const st = STATIONS.find((s) => s.key === targetToStation[key]); return st ? st[lang()].label : ''; };
 
-// Marker (Buttons, auch per Tastatur bedienbar)
-const markerKeys = ['data', 'diploma', 'badge', 'projects', 'skills', 'speaker', 'workflow', 'card', 'mug'];
+// Dezente Punkte an den Objekten (ohne Text – Beschriftung kommt beim Hover)
+const markerKeys = ['avatar', 'data', 'diploma', 'badge', 'projects', 'skills', 'speaker', 'card'];
 markerKeys.forEach((k) => {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'desk-marker';
-  b.innerHTML = '<span class="desk-marker-dot"></span><span class="desk-marker-label"></span>';
-  b.addEventListener('click', () => openFor(k));
-  b.addEventListener('mouseenter', () => setHover(clickables[k]));
+  b.innerHTML = '<span class="desk-marker-dot"></span>';
+  b.addEventListener('click', () => openStation(targetToStation[k]));
+  b.addEventListener('mouseenter', () => setHover(clickables[k], b));
   b.addEventListener('mouseleave', () => setHover(null));
   ui.markers.appendChild(b);
   clickables[k].marker = b;
 });
 
-// ---------- Tour ----------
-const tour = { active: false, playing: false, idx: 0, time: 0, dur: 8, started: false };
-const stepDuration = (s) => Math.min(12, 5.5 + s[lang()].text.split(' ').length * 0.17);
-const pointTarget = new THREE.Vector3();
-let avatarCmd = { point: null, look: null, wave: false };
-
-const renderCaption = () => {
-  const s = STEPS[tour.idx];
-  const c = s[lang()];
-  ui.kicker.textContent = c.kicker;
-  ui.title.textContent = c.title;
-  ui.text.textContent = c.text;
-  ui.count.textContent = `${String(tour.idx + 1).padStart(2, '0')} / ${String(STEPS.length).padStart(2, '0')}`;
-  ui.more.hidden = !c.more && s.key !== 'card';
-  ui.more.textContent = s.key === 'card' ? (lang() === 'en' ? 'Open card' : 'Karte öffnen') : L().more;
-  ui.play.setAttribute('aria-label', tour.playing ? L().pause : L().play);
-  ui.play.textContent = tour.playing ? '❚❚' : '▶';
-  ui.prev.setAttribute('aria-label', L().prev); ui.next.setAttribute('aria-label', L().next);
-  ui.explore.textContent = L().explore;
-};
-
-const enterStep = (i) => {
-  tour.idx = (i + STEPS.length) % STEPS.length;
-  tour.time = 0;
-  const s = STEPS[tour.idx];
-  tour.dur = stepDuration(s);
-  const a = aspect();
-  goTo(s.target, a < 0.8 ? 0 : 0.17, a < 0.8 ? 0.13 : 0.03, s.target === 'avatar' && tour.idx === 0 ? 2.6 : 1.9);
-  avatarCmd = { point: null, look: null, wave: false };
-  if (s.target === 'avatar') { avatarCmd.wave = true; avatarCmd.look = camera.position; }
-  else { worldOf(s.target, pointTarget); avatarCmd.point = pointTarget.clone(); }
-  if (s.key === 'lagebild') projScreen.userData.show('lagebild');
-  screenCycle = s.screen === 'cycle';
-  ui.caption.classList.remove('in'); void ui.caption.offsetWidth;
-  renderCaption();
-  ui.caption.classList.add('in');
-  if (s.key === 'card') setTimeout(() => { if (tour.active && STEPS[tour.idx].key === 'card') openCard(); }, 1900);
-};
-
-const startTour = (from = 0) => {
-  closePanel(true); closeCard(true);
-  tour.active = true; tour.playing = true; tour.started = true;
-  stage.classList.add('is-touring'); stage.classList.remove('is-exploring');
-  enterStep(from);
-};
-const pauseTour = (p = true) => { tour.playing = !p; renderCaption(); };
-const stopTour = () => {
-  tour.active = false; tour.playing = false;
-  stage.classList.remove('is-touring'); stage.classList.add('is-exploring');
-  avatarCmd = { point: null, look: null, wave: false };
-  screenCycle = true;
-  goTo('home');
-};
-
-ui.play.addEventListener('click', () => { if (!tour.active) startTour(tour.idx); else pauseTour(tour.playing); });
-ui.prev.addEventListener('click', () => { enterStep(tour.idx - 1); });
-ui.next.addEventListener('click', () => { enterStep(tour.idx + 1); });
-ui.explore.addEventListener('click', () => { closePanel(true); closeCard(true); stopTour(); });
-ui.start.addEventListener('click', () => startTour(0));
-ui.more.addEventListener('click', () => {
-  const s = STEPS[tour.idx];
-  pauseTour(true);
-  if (s.key === 'card') openCard(); else openPanel(s);
+// Navigation unten
+const dockButtons = STATIONS.map((st) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'dock-btn'; b.dataset.key = st.key;
+  b.addEventListener('click', () => (current === st.key && st.key !== 'card' ? closeAll() : openStation(st.key)));
+  ui.dock.appendChild(b);
+  return b;
 });
 
-// ---------- Panel ----------
-const stepFor = (key) => STEPS.find((s) => s.target === key && s.key !== 'lagebild') || null;
-let panelStep = null;
-const fillPanel = (s) => {
-  const c = s[lang()];
-  ui.panelTitle.textContent = c.kicker + ' · ' + c.title;
-  ui.panelBody.innerHTML = '';
-  const more = c.more || '';
-  if (more.startsWith('section:')) {
-    const src = document.querySelector(more.slice(8));
-    const clone = src.cloneNode(true);
-    clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
-    clone.querySelectorAll('.section-header').forEach((n) => n.remove());
-    clone.querySelectorAll('.reveal').forEach((n) => n.classList.add('visible'));
-    clone.querySelectorAll('.skill-bar-fill').forEach((n) => n.classList.add('animated'));
-    [...clone.childNodes].forEach((n) => ui.panelBody.appendChild(n));
-  } else {
-    ui.panelBody.innerHTML = more.includes('p3-lead') ? more : `<p class="p3-lead">${c.text}</p>${more}`;
-  }
-  ui.panelBody.scrollTop = 0;
+// ---------- Stationen ----------
+let current = null;
+let avatarCmd = { point: null, look: null, wave: false };
+const PANEL_SHIFT = () => (aspect() < 0.8 ? [0, 0.2] : [-0.26, 0.02]);
+
+const setActive = () => {
+  dockButtons.forEach((b) => b.classList.toggle('active', b.dataset.key === current));
+  stage.classList.toggle('is-focused', !!current && current !== 'card');
 };
-const openPanel = (s) => {
-  panelStep = s;
-  fillPanel(s);
+
+const fillPanel = () => {
+  const i = STATIONS.findIndex((s) => s.key === current);
+  const st = STATIONS[i];
+  const c = st[lang()];
+  const n = STATIONS.filter((s) => !s.overlay).length;
+  ui.panelKicker.textContent = `${String(i + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')} · ${c.label}`;
+  ui.panelTitle.textContent = c.title;
+  ui.panelBody.innerHTML = c.html;
+  ui.panelBody.scrollTop = 0;
+  const prev = STATIONS[(i - 1 + n) % n], next = STATIONS[(i + 1) % n];
+  ui.panelPrev.innerHTML = `‹ ${prev[lang()].label}`;
+  ui.panelNext.innerHTML = `${next[lang()].label} ›`;
+  ui.panelPrev.onclick = () => openStation(prev.key);
+  ui.panelNext.onclick = () => openStation(next.key);
+};
+
+function openStation(key) {
+  const st = STATIONS.find((s) => s.key === key);
+  if (!st) return;
+  if (st.overlay) { closePanel(); current = 'card'; setActive(); avatarCmd = { point: worldOf('card', new THREE.Vector3()), look: null, wave: false }; goTo('card', 0, 0, 1.4); openCard(); return; }
+  closeCard(true);
+  current = key;
+  setActive();
+  fillPanel();
   ui.panel.hidden = false;
   requestAnimationFrame(() => ui.panel.classList.add('open'));
-  stage.classList.add('is-focused');
-  const a = aspect();
-  goTo(s.target, a < 0.8 ? 0 : -0.28, a < 0.8 ? 0.2 : 0, 1.4);
-  ui.panelClose.focus({ preventScroll: true });
-};
-function closePanel(silent) {
+  const [sx, sy] = PANEL_SHIFT();
+  goTo(st.target, sx, sy, 1.5);
+  avatarCmd = st.target === 'avatar' ? { point: null, look: null, wave: true } : { point: worldOf(st.target, new THREE.Vector3()), look: null, wave: false };
+  if (st.target === 'avatar') waveUntil = clock.elapsedTime + 2.4;
+  if (key === 'projects') projScreen.userData.show('lagebild');
+}
+function closePanel() {
   if (ui.panel.hidden) return;
   ui.panel.classList.remove('open');
-  stage.classList.remove('is-focused');
   setTimeout(() => { if (!ui.panel.classList.contains('open')) ui.panel.hidden = true; }, 380);
-  panelStep = null;
-  if (!silent) { if (tour.active) { const a = aspect(); goTo(STEPS[tour.idx].target, a < 0.8 ? 0 : 0.17, a < 0.8 ? 0.13 : 0.03, 1.2); } else goTo('home'); }
 }
-ui.panelClose.addEventListener('click', () => closePanel());
-
-// Objekt angeklickt (Tour pausiert)
-const openFor = (key) => {
-  if (key === 'avatar') { waveUntil = clock.elapsedTime + 2.4; return; }
-  if (key === 'card') { if (tour.active) pauseTour(true); openCard(); return; }
-  const s = key === 'mug'
-    ? { key: 'about', target: 'mug', de: { kicker: 'Über mich', title: 'Daniel Luterbach', text: '', more: 'section:#about' }, en: { kicker: 'About me', title: 'Daniel Luterbach', text: '', more: 'section:#about' } }
-    : stepFor(key);
-  if (!s) return;
-  if (tour.active) { pauseTour(true); const idx = STEPS.indexOf(s); if (idx >= 0 && idx !== tour.idx) { tour.idx = idx; tour.time = 0; renderCaption(); } }
-  avatarCmd = { point: worldOf(key, new THREE.Vector3()), look: null, wave: false };
-  openPanel(s);
-};
+function closeAll() {
+  closePanel(); closeCard(true);
+  current = null; setActive();
+  avatarCmd = { point: null, look: null, wave: false };
+  goTo('home', 0, 0, 1.5);
+}
+ui.panelClose.addEventListener('click', closeAll);
 
 // ---------- Visitenkarte ----------
 const buildCard = () => {
@@ -302,6 +248,7 @@ const buildCard = () => {
 };
 function openCard() {
   buildCard();
+  closePanel();
   ui.card.hidden = false;
   requestAnimationFrame(() => ui.card.classList.add('open'));
   stage.classList.add('is-card');
@@ -312,7 +259,7 @@ function closeCard(silent) {
   stage.classList.remove('is-card');
   setTimeout(() => { if (!ui.card.classList.contains('open')) ui.card.hidden = true; }, 400);
   ui.cardInner.classList.remove('flipped');
-  if (!silent && tour.active && STEPS[tour.idx].key === 'card') stopTour();
+  if (!silent) closeAll();
 }
 ui.cardClose.addEventListener('click', () => closeCard());
 ui.card.addEventListener('click', (e) => { if (e.target === ui.card) closeCard(); });
@@ -338,10 +285,10 @@ ui.cardInner.addEventListener('pointermove', (e) => {
 ui.cardInner.addEventListener('pointerleave', () => { ui.cardInner.style.setProperty('--rx', '0deg'); ui.cardInner.style.setProperty('--ry', '0deg'); });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { if (!ui.card.hidden) closeCard(); else if (!ui.panel.hidden) closePanel(); }
-  if (!stage.matches(':hover')) return;
-  if (e.key === 'ArrowRight' && tour.active) enterStep(tour.idx + 1);
-  if (e.key === 'ArrowLeft' && tour.active) enterStep(tour.idx - 1);
+  if (e.key === 'Escape' && current) closeAll();
+  if (!current || current === 'card' || !stage.matches(':hover')) return;
+  if (e.key === 'ArrowRight') ui.panelNext.click();
+  if (e.key === 'ArrowLeft') ui.panelPrev.click();
 });
 
 // ---------- Hover / Klick ----------
@@ -349,7 +296,7 @@ const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 const pointer = { x: 0, y: 0 };
 let hovered = null;
-function setHover(c) {
+function setHover(c, el) {
   if (hovered === c) return;
   hovered?.mats.forEach((m) => m.emissive.set(0x000000));
   hovered?.marker?.classList.remove('hover');
@@ -358,7 +305,8 @@ function setHover(c) {
     c.mats.forEach((m) => m.emissive.set(0x0d4f5c));
     c.marker?.classList.add('hover');
     canvas.style.cursor = 'pointer';
-    ui.tooltip.textContent = L().labels[c.key] || '';
+    ui.tooltip.textContent = labelFor(c.key);
+    if (el) { const r = el.getBoundingClientRect(), sr = stage.getBoundingClientRect(); ui.tooltip.style.transform = `translate(${r.right - sr.left + 6}px, ${r.top - sr.top - 2}px)`; }
     ui.tooltip.classList.toggle('show', !!ui.tooltip.textContent);
   } else { canvas.style.cursor = ''; ui.tooltip.classList.remove('show'); }
 }
@@ -385,8 +333,8 @@ canvas.addEventListener('pointermove', (e) => {
 canvas.addEventListener('pointerleave', () => setHover(null));
 canvas.addEventListener('click', (e) => {
   const c = pick(e.clientX, e.clientY);
-  if (c) openFor(c.key);
-  else if (!ui.panel.hidden) closePanel();
+  if (c && targetToStation[c.key]) openStation(targetToStation[c.key]);
+  else if (current) closeAll();
 });
 
 // ---------- Theme & Sprache ----------
@@ -406,13 +354,12 @@ const applyTheme = () => {
   dust.material.opacity = light ? 0.2 : 0.55;
 };
 const applyLang = () => {
-  markerKeys.forEach((k) => { const m = clickables[k].marker; m.querySelector('.desk-marker-label').textContent = L().labels[k]; m.setAttribute('aria-label', L().labels[k]); });
   ui.hint.textContent = L().hint;
-  ui.start.textContent = '▶ ' + L().restart;
   ui.panelClose.setAttribute('aria-label', L().close);
+  dockButtons.forEach((b) => { b.textContent = STATIONS.find((s) => s.key === b.dataset.key)[lang()].label; });
+  markerKeys.forEach((k) => clickables[k].marker.setAttribute('aria-label', labelFor(k)));
   cork.userData.redraw?.();
-  if (tour.started) renderCaption();
-  if (panelStep) fillPanel(panelStep);
+  if (current && current !== 'card') fillPanel();
   if (!ui.card.hidden) buildCard();
 };
 new MutationObserver((m) => m.forEach((r) => {
@@ -423,7 +370,7 @@ new MutationObserver((m) => m.forEach((r) => {
 // ---------- Loop ----------
 const clock = new THREE.Clock();
 const DT_MAX = new URLSearchParams(location.search).has('shot') ? 0.6 : 0.05;
-let running = false, waveUntil = 0, screenCycle = true, cycleAcc = 0, cycleIdx = 0, introT = 0;
+let running = false, waveUntil = 0, cycleAcc = 0, cycleIdx = 0, introT = 0;
 const tmp = new THREE.Vector3();
 const driftPos = new THREE.Vector3();
 
@@ -438,7 +385,7 @@ const resize = () => {
 
 const projectMarkers = () => {
   const w = stage.clientWidth, h = stage.clientHeight;
-  const hide = tour.active || !ui.panel.hidden || !ui.card.hidden;
+  const hide = !!current;
   markerKeys.forEach((k) => {
     const c = clickables[k];
     c.obj.localToWorld(tmp.copy(c.anchor)).project(camera);
@@ -468,28 +415,21 @@ const animate = () => {
   if (cam.t < 1) { cam.t = Math.min(1, cam.t + dt / cam.dur); const e = ease(cam.t); cam.pos.lerpVectors(cam.fromPos, cam.toPos, e); cam.tgt.lerpVectors(cam.fromTgt, cam.toTgt, e); }
   else { cam.pos.copy(cam.toPos); cam.tgt.copy(cam.toTgt); }
   // langsame Kamerafahrt + Maus-Parallaxe
-  const drift = reduced ? 0 : Math.sin(t * 0.18) * 0.06 + (tour.active ? 0 : pointer.x * 0.05);
+  const drift = reduced ? 0 : Math.sin(t * 0.18) * 0.05 + (current ? 0 : pointer.x * 0.05);
   driftPos.copy(cam.pos).sub(cam.tgt).applyAxisAngle(UP, drift).add(cam.tgt);
-  if (!reduced) driftPos.y += Math.sin(t * 0.23) * 0.04 - (tour.active ? 0 : pointer.y * 0.08);
+  if (!reduced) driftPos.y += Math.sin(t * 0.23) * 0.03 - (current ? 0 : pointer.y * 0.08);
   camera.position.copy(driftPos);
   camera.lookAt(cam.tgt);
 
-  // Tour-Zeit
-  if (tour.active && tour.playing && cam.t >= 1 && ui.panel.hidden && ui.card.hidden) {
-    tour.time += dt;
-    if (tour.time >= tour.dur) { if (tour.idx < STEPS.length - 1) enterStep(tour.idx + 1); else tour.playing = false; }
-  }
-  ui.bar.style.transform = `scaleX(${tour.active ? Math.min(1, tour.time / tour.dur) : 0})`;
-
   // Projekt-Screen wechselt
   cycleAcc += dt;
-  if (screenCycle && cycleAcc > (tour.active ? 2.4 : 4.5)) { cycleAcc = 0; cycleIdx = (cycleIdx + 1) % PROJECTS.length; projScreen.userData.show(PROJECTS[cycleIdx].id); }
+  if (current !== 'projects' && cycleAcc > 4.5) { cycleAcc = 0; cycleIdx = (cycleIdx + 1) % PROJECTS.length; projScreen.userData.show(PROJECTS[cycleIdx].id); }
 
   // Avatar
   avatar.update(t, dt, {
     pointer, calm: !!avatarCmd.point,
     point: avatarCmd.point, look: avatarCmd.wave ? camera.position : avatarCmd.look,
-    wave: avatarCmd.wave && tour.time < 2.6 && tour.active || t < waveUntil
+    wave: t < waveUntil
   });
   tickers.forEach((o) => o.userData.tick?.(dt, t));
   render();
@@ -511,9 +451,8 @@ cam.pos.copy(startShot.pos).add(new THREE.Vector3(2.5, 2.2, 4));
 cam.tgt.copy(startShot.tgt);
 goTo('home', 0, 0, reduced ? 0.01 : 2.4);
 document.fonts?.ready.then(() => cork.userData.redraw?.());
-stage.classList.add('desk-ready', 'is-exploring');
+stage.classList.add('desk-ready');
 start();
-// Tour startet automatisch nach dem Intro
-setTimeout(() => { if (!tour.started && ui.panel.hidden && ui.card.hidden) startTour(0); }, reduced ? 600 : 2600);
+setTimeout(() => { if (!current) waveUntil = clock.elapsedTime + 2.2; }, reduced ? 0 : 2200);
 
-window.__desk = { scene, camera, startTour, stopTour, enterStep, openFor, openCard, tour };
+window.__desk = { scene, camera, openStation, closeAll };

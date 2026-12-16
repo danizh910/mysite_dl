@@ -84,153 +84,128 @@ const projectCards = (lang, filter) => `
       </article>`).join('')}
   </div>`;
 
-// Tour-Stationen in Reihenfolge. target = Objekt im Raum.
-export const STEPS = [
+// Stationen im Raum (Reihenfolge = Navigation unten). target = Objekt im Raum.
+const skillsHtml = (lang) => lang === 'en' ? `
+  <div class="desk-chips">
+    <div class="desk-chip"><strong>Languages & data</strong><span>Python and SQL (advanced), TypeScript / JavaScript, HTML / CSS, basics in PHP and Java.</span></div>
+    <div class="desk-chip"><strong>Stack</strong><span>Next.js, Tailwind, Postgres (Neon / Supabase), Vercel, Git, Docker, APIs, Power BI.</span></div>
+    <div class="desk-chip"><strong>AI as a tool</strong><span>Claude and ChatGPT for specs, prototypes and code reviews. I check what comes out.</span></div>
+  </div>
+  <h3 class="p3-h">How I work</h3>
+  <ol class="p3-steps"><li><strong>Understand</strong> the problem and who it is for.</li><li><strong>Build</strong> in small, testable steps.</li><li><strong>Use AI</strong> to iterate faster, not to replace thinking.</li><li><strong>Test & document</strong> so others can follow.</li></ol>` : `
+  <div class="desk-chips">
+    <div class="desk-chip"><strong>Sprachen & Daten</strong><span>Python und SQL (fortgeschritten), TypeScript / JavaScript, HTML / CSS, Grundlagen in PHP und Java.</span></div>
+    <div class="desk-chip"><strong>Stack</strong><span>Next.js, Tailwind, Postgres (Neon / Supabase), Vercel, Git, Docker, APIs, Power BI.</span></div>
+    <div class="desk-chip"><strong>AI als Werkzeug</strong><span>Claude und ChatGPT für Spezifikation, Prototypen und Code-Reviews. Was rauskommt, prüfe ich selbst.</span></div>
+  </div>
+  <h3 class="p3-h">So arbeite ich</h3>
+  <ol class="p3-steps"><li><strong>Verstehen</strong>, was das Problem ist und für wen.</li><li><strong>Bauen</strong> in kleinen, testbaren Schritten.</li><li><strong>AI nutzen</strong>, um schneller zu iterieren, nicht statt zu denken.</li><li><strong>Testen & dokumentieren</strong>, damit andere mitkommen.</li></ol>`;
+
+export const STATIONS = [
   {
-    key: 'hello', target: 'avatar',
-    de: { kicker: 'Hoi', title: 'Ich bin Daniel.', text: '19, aus Zürich. Lernender Entwickler digitales Business bei der Zürcher Kantonalbank und parallel an der Berufsmatur. Willkommen an meinem Pult.' },
-    en: { kicker: 'Hi', title: 'I\'m Daniel.', text: '19, from Zurich. Apprentice Digital Business Developer at Zürcher Kantonalbank, with the vocational baccalaureate on the side. Welcome to my desk.' }
+    key: 'about', target: 'avatar',
+    de: { label: 'Über mich', title: 'Hoi, ich bin Daniel.', html: `
+      <p class="p3-lead">19, aus Zürich. Ich mache die Lehre als Entwickler digitales Business bei der Zürcher Kantonalbank und parallel die Berufsmatur.</p>
+      <p>Mich interessiert, wie Dinge funktionieren – Märkte, Geld, Software – und ich baue gerne selbst etwas daraus. Meistens ist es ein Problem aus meinem Alltag, das mich nicht loslässt, bis es eine kleine App dafür gibt.</p>
+      <div class="p3-facts"><div><span>Ort</span>Zürich</div><div><span>Lehre</span>2023 – 2027</div><div><span>Schule</span>BMS technisch</div><div><span>Fokus</span>Daten · AI · Finanz</div></div>` },
+    en: { label: 'About me', title: 'Hi, I\'m Daniel.', html: `
+      <p class="p3-lead">19, from Zurich. I\'m an apprentice Digital Business Developer at Zürcher Kantonalbank, with the vocational baccalaureate on the side.</p>
+      <p>I\'m curious how things work – markets, money, software – and I like building something out of it. Usually it starts with a problem from my own life that bugs me until there\'s a small app for it.</p>
+      <div class="p3-facts"><div><span>Based in</span>Zurich</div><div><span>Apprenticeship</span>2023 – 2027</div><div><span>School</span>Technical BMS</div><div><span>Focus</span>Data · AI · Finance</div></div>` }
   },
   {
     key: 'origin', target: 'data',
-    de: {
-      kicker: 'Wie alles anfing', title: 'Mit 14 im Bullenmarkt.',
-      text: 'Während Corona bin ich in Krypto reingerutscht. Seitdem lässt mich die Frage nicht los, wie Märkte und unser Geldsystem eigentlich funktionieren.',
-      more: `<p class="p3-lead">Angefangen hat es mit Krypto, mitten im Bullenmarkt während Corona. Ich war etwa 14 und wollte verstehen, warum sich Preise so bewegen, wie sie sich bewegen.</p>
-        <p>Daraus wurde ein Interesse am ganzen Finanzsystem: Wie entsteht Geld? Was machen Zentralbanken? Warum reagieren Märkte auf einen Leitzins? Genau diese Fragen haben mich zur Bank und ins Asset Management gebracht.</p>
-        <p>Heute baue ich Werkzeuge dazu: einen Detektor für Marktphasen, ein Dashboard mit Schweizer Wirtschaftsdaten und – als Berufsmaturitätsarbeit – einen KI-gestützt entwickelten Trading-Bot für Bitcoin, den wir im Backtesting gegen Buy & Hold antreten lassen.</p>
-        ${projectCards('de', (p) => ['regime', 'statistik', 'docrypto'].includes(p.id))}`
-    },
-    en: {
-      kicker: 'How it started', title: 'Age 14, in a bull market.',
-      text: 'During Covid I stumbled into crypto. Ever since, I\'ve been hooked on how markets and our monetary system actually work.',
-      more: `<p class="p3-lead">It started with crypto, right in the bull market during Covid. I was about 14 and wanted to understand why prices move the way they do.</p>
-        <p>That grew into an interest in the whole financial system: Where does money come from? What do central banks do? Why do markets react to a policy rate? Those questions led me to banking and into asset management.</p>
-        <p>Today I build tools around it: a market regime detector, a dashboard of Swiss economic data and – as my baccalaureate thesis – an AI-assisted Bitcoin trading bot that we backtest against buy & hold.</p>
-        ${projectCards('en', (p) => ['regime', 'statistik', 'docrypto'].includes(p.id))}`
-    }
+    de: { label: 'Wie alles anfing', title: 'Mit 14 im Bullenmarkt.', html: `
+      <p class="p3-lead">Angefangen hat es mit Krypto, mitten im Bullenmarkt während Corona. Ich war etwa 14 und wollte verstehen, warum sich Preise so bewegen, wie sie sich bewegen.</p>
+      <p>Daraus wurde ein Interesse am ganzen Finanzsystem: Wie entsteht Geld? Was machen Zentralbanken? Warum reagieren Märkte auf einen Leitzins? Genau diese Fragen haben mich zur Bank und ins Asset Management gebracht.</p>
+      <p>Heute baue ich Werkzeuge dazu – und in meiner Berufsmaturitätsarbeit untersuchen wir, ob sich mit KI-gestützter Entwicklung ein Bitcoin-Trading-Bot bauen lässt, der im Backtesting Buy & Hold schlägt.</p>
+      ${projectCards('de', (p) => ['regime', 'statistik', 'docrypto'].includes(p.id))}` },
+    en: { label: 'How it started', title: 'Age 14, in a bull market.', html: `
+      <p class="p3-lead">It started with crypto, right in the bull market during Covid. I was about 14 and wanted to understand why prices move the way they do.</p>
+      <p>That grew into an interest in the whole financial system: Where does money come from? What do central banks do? Why do markets react to a policy rate? Those questions led me to banking and into asset management.</p>
+      <p>Today I build tools around it – and for my baccalaureate thesis we\'re testing whether AI-assisted development can produce a Bitcoin trading bot that beats buy & hold in backtesting.</p>
+      ${projectCards('en', (p) => ['regime', 'statistik', 'docrypto'].includes(p.id))}` }
   },
   {
     key: 'lehre', target: 'diploma',
-    de: {
-      kicker: 'Meine Lehre', title: 'Business trifft Technik.',
-      text: 'Vier Jahre Entwickler digitales Business EFZ: Prozesse verstehen, Daten auswerten, digitale Lösungen bauen. Abschluss im Sommer 2027, zusammen mit der BMS.',
-      more: `<p class="p3-lead">Entwickler digitales Business EFZ ist eine noch junge Lehre an der Schnittstelle von Business und Informatik. Man lernt, Abläufe zu verstehen, Daten auszuwerten und daraus digitale Lösungen zu machen.</p>
-        <ol class="desk-timeline">
-          <li><span class="dt-year">2023 – 2027</span><strong>Lehre bei der Zürcher Kantonalbank</strong><span>Im Ausbildungsprogramm IT Next Generation, mit Einsätzen in verschiedenen Teams.</span></li>
-          <li><span class="dt-year">Berufsfachschule</span><strong>Module, die ich mag</strong><span>Daten auswerten und interpretieren, Geschäftsmodelle entwerfen, Datenschutz, agile Projekte.</span></li>
-          <li><span class="dt-year">Parallel</span><strong>Berufsmaturität, technische Richtung</strong><span>Mit einer Abschlussarbeit über KI-gestützte Softwareentwicklung am Beispiel eines Trading-Bots.</span></li>
-          <li><span class="dt-year">Danach</span><strong>Studium im Blick</strong><span>Ich schaue mir Fachhochschulen und Unis im Raum Zürich an – gerne auch mit Richtung Entrepreneurship.</span></li>
-        </ol>`
-    },
-    en: {
-      kicker: 'My apprenticeship', title: 'Where business meets tech.',
-      text: 'Four years as a Digital Business Developer EFZ: understanding processes, analysing data, building digital solutions. Graduating in summer 2027, together with the baccalaureate.',
-      more: `<p class="p3-lead">Digital Business Developer EFZ is a young Swiss apprenticeship at the intersection of business and IT. You learn to understand processes, analyse data and turn both into digital solutions.</p>
-        <ol class="desk-timeline">
-          <li><span class="dt-year">2023 – 2027</span><strong>Apprenticeship at Zürcher Kantonalbank</strong><span>In the IT Next Generation programme, rotating through different teams.</span></li>
-          <li><span class="dt-year">Vocational school</span><strong>Modules I enjoy</strong><span>Data analysis, business model design, data protection, agile projects.</span></li>
-          <li><span class="dt-year">In parallel</span><strong>Vocational baccalaureate, technical track</strong><span>Thesis on AI-assisted software development, using a trading bot as the case.</span></li>
-          <li><span class="dt-year">Next</span><strong>University in sight</strong><span>Exploring universities of applied sciences and universities around Zurich – entrepreneurship included.</span></li>
-        </ol>`
-    }
+    de: { label: 'Lehre', title: 'Business trifft Technik.', html: `
+      <p class="p3-lead">Entwickler digitales Business EFZ ist eine junge Lehre zwischen Business und Informatik: Abläufe verstehen, Daten auswerten und daraus digitale Lösungen bauen.</p>
+      <ol class="desk-timeline">
+        <li><span class="dt-year">2023 – 2027</span><strong>Lehre bei der Zürcher Kantonalbank</strong><span>Im Programm IT Next Generation, mit Einsätzen in verschiedenen Teams.</span></li>
+        <li><span class="dt-year">Berufsfachschule</span><strong>Module, die ich mag</strong><span>Daten auswerten, Geschäftsmodelle entwerfen, Datenschutz, agile Projekte.</span></li>
+        <li><span class="dt-year">Parallel</span><strong>Berufsmaturität, technische Richtung</strong><span>Abschlussarbeit über KI-gestützte Softwareentwicklung.</span></li>
+        <li><span class="dt-year">Danach</span><strong>Studium im Blick</strong><span>Ich schaue mir FH und Uni im Raum Zürich an – gerne auch Richtung Entrepreneurship.</span></li>
+      </ol>` },
+    en: { label: 'Apprenticeship', title: 'Where business meets tech.', html: `
+      <p class="p3-lead">Digital Business Developer EFZ is a young Swiss apprenticeship between business and IT: understand processes, analyse data and turn both into digital solutions.</p>
+      <ol class="desk-timeline">
+        <li><span class="dt-year">2023 – 2027</span><strong>Apprenticeship at Zürcher Kantonalbank</strong><span>In the IT Next Generation programme, rotating through different teams.</span></li>
+        <li><span class="dt-year">Vocational school</span><strong>Modules I enjoy</strong><span>Data analysis, business model design, data protection, agile projects.</span></li>
+        <li><span class="dt-year">In parallel</span><strong>Vocational baccalaureate, technical track</strong><span>Thesis on AI-assisted software development.</span></li>
+        <li><span class="dt-year">Next</span><strong>University in sight</strong><span>Exploring universities around Zurich – entrepreneurship included.</span></li>
+      </ol>` }
   },
   {
-    key: 'station', target: 'badge',
-    de: {
-      kicker: 'Aktuell', title: 'Business Engineer im Asset Management.',
-      text: 'Ich arbeite an Prozessen und der Plattform, die das Asset Management trägt – von Fonds über institutionelle Kunden bis zu Pensionskassen.',
-      more: `<p class="p3-lead">Im Asset Management sehe ich jeden Tag, wie die Theorie aus meinen Krypto-Anfängen in der echten Finanzwelt aussieht.</p>
-        <div class="desk-chips">
-          <div class="desk-chip"><strong>Prozesse & Plattform</strong><span>Abläufe rund um Fondsmanagement, institutionelle Kunden und Pensionskassen verstehen und verbessern.</span></div>
-          <div class="desk-chip"><strong>Fachwissen aufbauen</strong><span>Strategische und taktische Asset Allocation, Private Markets, Fondsprodukte.</span></div>
-          <div class="desk-chip"><strong>Brücke sein</strong><span>Zwischen Fachbereich und Technik übersetzen – genau das, wofür meine Lehre gemacht ist.</span></div>
-        </div>`
-    },
-    en: {
-      kicker: 'Right now', title: 'Business Engineer in Asset Management.',
-      text: 'I work on the processes and platform behind asset management – from funds to institutional clients and pension funds.',
-      more: `<p class="p3-lead">In asset management I see every day what the theory from my crypto beginnings looks like in the real financial world.</p>
-        <div class="desk-chips">
-          <div class="desk-chip"><strong>Processes & platform</strong><span>Understanding and improving workflows around fund management, institutional clients and pension funds.</span></div>
-          <div class="desk-chip"><strong>Building expertise</strong><span>Strategic and tactical asset allocation, private markets, fund products.</span></div>
-          <div class="desk-chip"><strong>Being the bridge</strong><span>Translating between business and tech – exactly what my apprenticeship is about.</span></div>
-        </div>`
-    }
+    key: 'work', target: 'badge',
+    de: { label: 'Aktuell', title: 'Business Engineer im Asset Management.', html: `
+      <p class="p3-lead">Im Asset Management sehe ich jeden Tag, wie die Theorie aus meinen Krypto-Anfängen in der echten Finanzwelt aussieht.</p>
+      <div class="desk-chips">
+        <div class="desk-chip"><strong>Prozesse & Plattform</strong><span>Abläufe rund um Fondsmanagement, institutionelle Kunden und Pensionskassen verstehen und verbessern.</span></div>
+        <div class="desk-chip"><strong>Fachwissen</strong><span>Strategische und taktische Asset Allocation, Private Markets, Fondsprodukte.</span></div>
+        <div class="desk-chip"><strong>Brücke sein</strong><span>Zwischen Fachbereich und Technik übersetzen – genau dafür ist meine Lehre gemacht.</span></div>
+      </div>` },
+    en: { label: 'Right now', title: 'Business Engineer in Asset Management.', html: `
+      <p class="p3-lead">In asset management I see every day what the theory from my crypto beginnings looks like in the real financial world.</p>
+      <div class="desk-chips">
+        <div class="desk-chip"><strong>Processes & platform</strong><span>Understanding and improving workflows around fund management, institutional clients and pension funds.</span></div>
+        <div class="desk-chip"><strong>Expertise</strong><span>Strategic and tactical asset allocation, private markets, fund products.</span></div>
+        <div class="desk-chip"><strong>Being the bridge</strong><span>Translating between business and tech – exactly what my apprenticeship is about.</span></div>
+      </div>` }
   },
   {
-    key: 'lagebild', target: 'projects',
-    de: {
-      kicker: 'Mein Lieblingsprojekt', title: 'Lagebild.',
-      text: 'Bevor man eine Wohnung unterschreibt, will man wissen, wie das Quartier wirklich ist. Lagebild lässt acht KI-Agenten jede Adresse in der Schweiz prüfen.',
-      more: projectCards('de', (p) => p.id === 'lagebild')
-    },
-    en: {
-      kicker: 'My favourite project', title: 'Lagebild.',
-      text: 'Before you sign a lease, you want to know what the neighbourhood is really like. Lagebild sends eight AI agents to check any address in Switzerland.',
-      more: projectCards('en', (p) => p.id === 'lagebild')
-    }
-  },
-  {
-    key: 'projects', target: 'projects', screen: 'cycle',
-    de: { kicker: 'Was ich baue', title: 'Ideen, die online gehen.', text: 'Ich baue gerne Dinge, die ich selbst brauche – vom Wirtschafts-Dashboard über eine Lern-App für meine Schwester bis zum eigenen Techno-Studio im Browser.', more: projectCards('de', (p) => !['danulingo', 'docrypto'].includes(p.id)) },
-    en: { kicker: 'What I build', title: 'Ideas that ship.', text: 'I like building things I actually need – from an economic dashboard to a learning app for my sister to my own techno studio in the browser.', more: projectCards('en', (p) => !['danulingo', 'docrypto'].includes(p.id)) }
+    key: 'projects', target: 'projects',
+    de: { label: 'Projekte', title: 'Was ich baue.', html: `<p class="p3-lead">Ich baue gerne Dinge, die ich selbst brauche. Mein Lieblingsprojekt ist Lagebild.</p>${projectCards('de', (p) => !['danulingo', 'docrypto'].includes(p.id))}` },
+    en: { label: 'Projects', title: 'What I build.', html: `<p class="p3-lead">I like building things I actually need. My favourite project is Lagebild.</p>${projectCards('en', (p) => !['danulingo', 'docrypto'].includes(p.id))}` }
   },
   {
     key: 'skills', target: 'skills',
-    de: { kicker: 'Werkzeugkasten', title: 'Python, SQL, TypeScript – und AI.', text: 'Ich nutze AI als Werkzeug, um schneller zu bauen – und prüfe, was rauskommt. Von der Spezifikation bis zum Deploy auf Vercel.', more: 'section:#skills' },
-    en: { kicker: 'Toolbox', title: 'Python, SQL, TypeScript – and AI.', text: 'I use AI as a tool to build faster – and I check what comes out. From spec to deploy on Vercel.', more: 'section:#skills' }
+    de: { label: 'Skills', title: 'Werkzeugkasten.', html: skillsHtml('de') },
+    en: { label: 'Skills', title: 'Toolbox.', html: skillsHtml('en') }
   },
   {
     key: 'life', target: 'speaker',
-    de: {
-      kicker: 'Mehr als Code', title: 'Techno, Basteln, Unterwegs sein.',
-      text: 'Ich höre Hardgroove und Techno, baue Elektronik und drucke in 3D, reise mit kleinem Budget und lerne Spanisch.',
-      more: `<div class="desk-chips">
-          <div class="desk-chip"><strong>🎧 Musik</strong><span>Hardgroove, Hard Techno, Industrial. Deshalb gibt es TECHNO//VIZ – mein eigenes Techno-Studio im Browser.</span></div>
-          <div class="desk-chip"><strong>🛠️ Maker</strong><span>Bambu Lab 3D-Drucker, Smart-Home-Gadgets mit ESP32, ein eigener AI-Assistent auf dem Raspberry Pi 5 und ein Notrufknopf für meine Grossmutter.</span></div>
-          <div class="desk-chip"><strong>🌍 Reisen</strong><span>Lange Wochenenden, kleines Budget, viel erleben. Lost Places, Abenteuer, neue Städte.</span></div>
-          <div class="desk-chip"><strong>🗣️ Sprachen</strong><span>Gerade Spanisch – mit meiner eigenen App Danulingo.</span></div>
-        </div>
-        ${projectCards('de', (p) => ['techno', 'danulingo'].includes(p.id))}`
-    },
-    en: {
-      kicker: 'More than code', title: 'Techno, tinkering, travelling.',
-      text: 'I listen to hardgroove and techno, build electronics and 3D-print, travel on a small budget and I\'m learning Spanish.',
-      more: `<div class="desk-chips">
-          <div class="desk-chip"><strong>🎧 Music</strong><span>Hardgroove, hard techno, industrial. That\'s why TECHNO//VIZ exists – my own techno studio in the browser.</span></div>
-          <div class="desk-chip"><strong>🛠️ Maker</strong><span>Bambu Lab 3D printer, smart home gadgets with ESP32, my own AI assistant on a Raspberry Pi 5 and an emergency button for my grandmother.</span></div>
-          <div class="desk-chip"><strong>🌍 Travel</strong><span>Long weekends, small budget, lots to see. Lost places, adventure, new cities.</span></div>
-          <div class="desk-chip"><strong>🗣️ Languages</strong><span>Currently Spanish – with my own app Danulingo.</span></div>
-        </div>
-        ${projectCards('en', (p) => ['techno', 'danulingo'].includes(p.id))}`
-    }
+    de: { label: 'Freizeit', title: 'Mehr als Code.', html: `
+      <div class="desk-chips">
+        <div class="desk-chip"><strong>🎧 Musik</strong><span>Hardgroove, Hard Techno, Industrial. Deshalb gibt es TECHNO//VIZ – mein Techno-Studio im Browser.</span></div>
+        <div class="desk-chip"><strong>🛠️ Maker</strong><span>3D-Drucker, Smart-Home-Gadgets mit ESP32, ein eigener AI-Assistent auf dem Raspberry Pi 5 und ein Notrufknopf für meine Grossmutter.</span></div>
+        <div class="desk-chip"><strong>🌍 Reisen</strong><span>Lange Wochenenden, kleines Budget, viel erleben. Lost Places, Abenteuer, neue Städte.</span></div>
+        <div class="desk-chip"><strong>🗣️ Sprachen</strong><span>Gerade Spanisch – mit meiner eigenen App Danulingo.</span></div>
+      </div>
+      ${projectCards('de', (p) => ['techno', 'danulingo'].includes(p.id))}` },
+    en: { label: 'Free time', title: 'More than code.', html: `
+      <div class="desk-chips">
+        <div class="desk-chip"><strong>🎧 Music</strong><span>Hardgroove, hard techno, industrial. That\'s why TECHNO//VIZ exists – my techno studio in the browser.</span></div>
+        <div class="desk-chip"><strong>🛠️ Maker</strong><span>3D printer, smart home gadgets with ESP32, my own AI assistant on a Raspberry Pi 5 and an emergency button for my grandmother.</span></div>
+        <div class="desk-chip"><strong>🌍 Travel</strong><span>Long weekends, small budget, lots to see. Lost places, adventure, new cities.</span></div>
+        <div class="desk-chip"><strong>🗣️ Languages</strong><span>Currently Spanish – with my own app Danulingo.</span></div>
+      </div>
+      ${projectCards('en', (p) => ['techno', 'danulingo'].includes(p.id))}` }
   },
   {
-    key: 'workflow', target: 'workflow',
-    de: { kicker: 'Wie ich arbeite', title: 'Verstehen. Bauen. Prüfen.', text: 'Erst das Problem verstehen, dann in kleinen Schritten bauen, AI sinnvoll einsetzen und alles testen und dokumentieren.', more: 'section:#workflow' },
-    en: { kicker: 'How I work', title: 'Understand. Build. Verify.', text: 'Understand the problem first, then build in small steps, use AI wisely, test and document everything.', more: 'section:#workflow' }
-  },
-  {
-    key: 'card', target: 'card',
-    de: { kicker: 'Meine Karte', title: 'Lass uns reden.', text: 'Meine Visitenkarte liegt auf dem Pult – nimm sie mit.' },
-    en: { kicker: 'My card', title: 'Let\'s talk.', text: 'My business card is on the desk – take it with you.' }
+    key: 'card', target: 'card', overlay: true,
+    de: { label: 'Kontakt' }, en: { label: 'Contact' }
   }
 ];
 
 export const UI = {
   de: {
-    more: 'Mehr erfahren', pause: 'Pause', play: 'Weiter', prev: 'Zurück', next: 'Weiter', explore: 'Selbst erkunden',
-    restart: 'Tour starten', hint: 'Klick auf die leuchtenden Objekte', classic: 'Klassische Ansicht ↓', close: 'Schliessen',
-    loading: '3D lädt', saveContact: 'Kontakt speichern', copyMail: 'E-Mail kopieren', copied: 'Kopiert ✓', flip: 'Umdrehen',
-    labels: { avatar: 'Daniel', data: 'Wie alles anfing', diploma: 'Meine Lehre', badge: 'Aktuell', projects: 'Projekte', skills: 'Skills', speaker: 'Mehr als Code', workflow: 'Arbeitsweise', card: 'Visitenkarte', mug: 'Über mich' },
+    hint: 'Klick auf ein Objekt oder wähl ein Thema', classic: 'Klassische Ansicht ↓', close: 'Schliessen', prev: 'Zurück', next: 'Weiter',
+    saveContact: 'Kontakt speichern', copyMail: 'E-Mail kopieren', copied: 'Kopiert ✓', flip: 'Umdrehen',
     cardRole: 'Entwickler digitales Business EFZ', cardSub: 'Daten · AI · Finanzmärkte', cardOrg: 'Zürcher Kantonalbank · Zürich'
   },
   en: {
-    more: 'Learn more', pause: 'Pause', play: 'Play', prev: 'Back', next: 'Next', explore: 'Explore myself',
-    restart: 'Start tour', hint: 'Click the glowing objects', classic: 'Classic view ↓', close: 'Close',
-    loading: 'Loading 3D', saveContact: 'Save contact', copyMail: 'Copy e-mail', copied: 'Copied ✓', flip: 'Flip',
-    labels: { avatar: 'Daniel', data: 'How it started', diploma: 'Apprenticeship', badge: 'Right now', projects: 'Projects', skills: 'Skills', speaker: 'More than code', workflow: 'How I work', card: 'Business card', mug: 'About me' },
+    hint: 'Click an object or pick a topic', classic: 'Classic view ↓', close: 'Close', prev: 'Back', next: 'Next',
+    saveContact: 'Save contact', copyMail: 'Copy e-mail', copied: 'Copied ✓', flip: 'Flip',
     cardRole: 'Digital Business Developer EFZ', cardSub: 'Data · AI · Financial markets', cardOrg: 'Zürcher Kantonalbank · Zurich'
   }
 };
