@@ -1,6 +1,6 @@
 // 3D-Schreibtischszene – Daniel Luterbach
 // Three.js, alles prozedural (keine externen Modelle) → schnell & leicht.
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
 
 const stage = document.getElementById('deskStage');
 const canvas = document.getElementById('deskCanvas');
