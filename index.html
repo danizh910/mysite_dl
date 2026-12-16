@@ -864,6 +864,69 @@
     #themeToggle .icon-moon { display: inline; }
     [data-theme="light"] #themeToggle .icon-sun { display: inline; }
     [data-theme="light"] #themeToggle .icon-moon { display: none; }
+
+    /* ---------- 3D-Schreibtisch ---------- */
+    .desk-stage { position: relative; height: calc(100svh - 65px); min-height: 520px; overflow: hidden; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--border); }
+    .desk-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; opacity: 0; transition: opacity .8s ease; }
+    .desk-stage.desk-ready canvas { opacity: 1; }
+    .desk-stage.desk-failed { display: none; }
+    .desk-loader { position: absolute; inset: 0; display: grid; place-items: center; font-size: .8rem; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); pointer-events: none; transition: opacity .5s; }
+    .desk-loader span { display: inline-block; width: 140px; height: 2px; margin-top: 14px; background: linear-gradient(90deg, transparent, var(--accent), transparent); background-size: 200% 100%; animation: deskLoad 1.1s linear infinite; }
+    @keyframes deskLoad { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+    .desk-ready .desk-loader { opacity: 0; }
+    .desk-stage::after { content: ''; position: absolute; inset: 0 auto 0 0; width: min(620px, 60%); background: linear-gradient(90deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 55%, transparent 100%); pointer-events: none; z-index: 0; transition: opacity .4s; }
+    .is-focused.desk-stage::after { opacity: 0; }
+    .desk-intro { z-index: 1; position: absolute; left: clamp(18px, 4vw, 56px); top: clamp(18px, 5vh, 52px); max-width: 440px; pointer-events: none; transition: opacity .4s; }
+    .desk-intro .hero-tag { margin-bottom: 14px; }
+    .desk-intro h1 { font-family: 'Syne', sans-serif; font-size: clamp(2rem, 4.6vw, 3.6rem); line-height: 1; letter-spacing: -.02em; }
+    .desk-intro h1 em { font-style: normal; color: var(--accent); }
+    .desk-intro p { margin-top: 12px; color: var(--muted); font-size: .85rem; }
+    .desk-hint { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--nav-bg); font-size: .72rem; color: var(--text); }
+    .desk-hint::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    .is-focused .desk-intro, .is-focused .desk-classic { opacity: 0; pointer-events: none; }
+    .desk-markers { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+    .desk-marker { position: absolute; left: 0; top: 0; margin: -11px 0 0 -11px; display: flex; align-items: center; gap: 8px; background: none; border: 0; cursor: pointer; pointer-events: auto; transition: opacity .3s; font: inherit; }
+    .desk-marker.hidden { opacity: 0; pointer-events: none; }
+    .desk-marker-dot { width: 22px; height: 22px; border-radius: 50%; background: rgba(0,229,255,.18); border: 2px solid var(--accent); position: relative; flex: none; }
+    .desk-marker-dot::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--accent); }
+    .desk-marker-dot::before { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--accent); animation: deskPulse 2s ease-out infinite; }
+    @keyframes deskPulse { from { transform: scale(1); opacity: .8; } to { transform: scale(2.2); opacity: 0; } }
+    .desk-marker-label { padding: 4px 10px; border-radius: 8px; background: var(--nav-bg); border: 1px solid var(--border); color: var(--text); font-size: .72rem; white-space: nowrap; opacity: 0; transform: translateX(-6px); transition: .2s; }
+    .desk-marker:hover .desk-marker-label, .desk-marker.hover .desk-marker-label, .desk-marker:focus-visible .desk-marker-label { opacity: 1; transform: none; }
+    .desk-tooltip { position: absolute; left: 0; top: 0; padding: 4px 10px; border-radius: 8px; background: var(--accent); color: #05070c; font-size: .72rem; font-weight: 700; pointer-events: none; opacity: 0; transition: opacity .15s; }
+    .desk-tooltip.show { opacity: 1; }
+    .desk-bubble { position: absolute; left: 0; top: 0; margin: -60px 0 0 -90px; width: 180px; padding: 8px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--accent); font-size: .72rem; text-align: center; opacity: 0; pointer-events: none; transition: opacity .25s; }
+    .desk-bubble.show { opacity: 1; }
+    .desk-classic { z-index: 2; position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 10px 18px; border-radius: 999px; border: 1px solid var(--border); background: var(--nav-bg); color: var(--text); text-decoration: none; font-size: .75rem; backdrop-filter: blur(8px); transition: border-color .2s, opacity .3s; }
+    .desk-classic:hover { border-color: var(--accent); }
+    .desk-panel { position: absolute; top: 16px; right: 16px; bottom: 16px; width: min(560px, 46vw); background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 20px 60px rgba(0,0,0,.35); display: flex; flex-direction: column; transform: translateX(calc(100% + 24px)); transition: transform .45s cubic-bezier(.2,.8,.2,1); z-index: 3; }
+    .desk-panel.open { transform: none; }
+    .desk-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--border); }
+    .desk-panel-head h2 { font-family: 'Syne', sans-serif; font-size: 1.4rem; }
+    .desk-panel-close { border: 1px solid var(--border); background: var(--bg); border-radius: 10px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: .75rem; }
+    .desk-panel-close:hover { border-color: var(--accent); }
+    .desk-panel-body { overflow-y: auto; padding: 20px 22px 28px; overscroll-behavior: contain; }
+    .desk-panel-body section, .desk-panel-body > * { max-width: none; }
+    .desk-panel-body .about-grid, .desk-panel-body .skills-grid, .desk-panel-body .project-grid, .desk-panel-body .workflow-grid, .desk-panel-body .contact-grid, .desk-panel-body [class*="grid"] { grid-template-columns: 1fr !important; }
+    .desk-timeline { list-style: none; display: grid; gap: 14px; border-left: 2px solid var(--accent); padding-left: 18px; }
+    .desk-timeline li { position: relative; display: grid; gap: 2px; }
+    .desk-timeline li::before { content: ''; position: absolute; left: -25px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--accent); }
+    .desk-timeline .dt-year { font-size: .7rem; color: var(--accent); letter-spacing: .08em; text-transform: uppercase; }
+    .desk-timeline strong { font-family: 'Syne', sans-serif; font-size: 1.05rem; }
+    .desk-timeline span:last-child { color: var(--muted); font-size: .82rem; }
+    .desk-chips { display: grid; gap: 12px; }
+    .desk-chip { padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); display: grid; gap: 4px; }
+    .desk-chip strong { font-family: 'Syne', sans-serif; }
+    .desk-chip span { color: var(--muted); font-size: .82rem; }
+    @media (max-width: 820px) {
+      .desk-stage { height: calc(100svh - 60px); }
+      .desk-intro { max-width: 300px; }
+      .desk-intro p { display: none; }
+      .desk-panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: 62%; transform: translateY(calc(100% + 24px)); }
+      .desk-marker-label { display: none; }
+      .desk-marker-dot { width: 26px; height: 26px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .desk-marker-dot::before { animation: none; } .desk-panel { transition: none; } }
   </style>
 </head>
 <body>
@@ -891,6 +954,26 @@
     </div>
   </nav>
 
+
+  <div class="desk-stage" id="deskStage" aria-label="Interaktiver 3D-Arbeitsplatz">
+    <canvas id="deskCanvas" aria-hidden="true"></canvas>
+    <div class="desk-loader">3D lädt<br><span></span></div>
+    <div class="desk-intro">
+      <p class="hero-tag" data-i18n="hero_tag">Offen für Einstiegsmöglichkeiten · Zürich, CH</p>
+      <h1>Daniel<br><em>Luterbach</em></h1>
+      <p data-i18n="desk_sub">Entwickler digitales Business EFZ · Zürcher Kantonalbank. Daten, AI und Automatisierung.</p>
+      <span class="desk-hint" id="deskHint">Klick auf die leuchtenden Objekte</span>
+    </div>
+    <div class="desk-markers" id="deskMarkers"></div>
+    <div class="desk-tooltip" id="deskTooltip"></div>
+    <div class="desk-bubble" id="deskBubble"></div>
+    <a class="desk-classic" href="#top" data-i18n="desk_classic">Klassische Ansicht ↓</a>
+    <aside class="desk-panel" id="deskPanel" hidden aria-labelledby="deskPanelTitle">
+      <div class="desk-panel-head"><h2 id="deskPanelTitle"></h2><button class="desk-panel-close" id="deskPanelClose" type="button" aria-label="Schliessen">ESC ✕</button></div>
+      <div class="desk-panel-body" id="deskPanelBody"></div>
+    </aside>
+  </div>
+
   <main id="top">
     <header class="hero">
       <div class="hero-content">
@@ -899,7 +982,7 @@
           <span class="line" data-i18n="hero_line1">Lernender Entwickler digitales Business EFZ</span>
           <span class="line accent" data-i18n="hero_line2">mit Fokus auf Daten, AI und Automatisierung</span>
         </h1>
-        <p class="hero-subheadline" data-i18n="hero_subheadline">Aktuell im 3. Lehrjahr bei der Zürcher Kantonalbank. Ich entwickle digitale Lösungen an der Schnittstelle von Business und Technik.</p>
+        <p class="hero-subheadline" data-i18n="hero_subheadline">Aktuell im 4. Lehrjahr bei der Zürcher Kantonalbank. Ich entwickle digitale Lösungen an der Schnittstelle von Business und Technik.</p>
         <p class="hero-desc" data-i18n="hero_desc">Ich entwickle praxisnahe Projekte mit Python, SQL, TypeScript und Webtechnologien, nutze AI-Tools zur schnelleren Iteration und lege Wert auf saubere Umsetzung, Tests und klare Dokumentation.</p>
         <p class="hero-typed" aria-hidden="true">→ <span class="typed-word" id="typed-word"></span><span class="typed-cursor"></span></p>
         <div class="hero-ctas">
@@ -941,7 +1024,7 @@
       </div>
       <div class="about-grid">
         <div class="about-text reveal">
-          <p data-i18n="about_p1">Ich bin Daniel Luterbach und absolviere aktuell im <strong>3. Lehrjahr eine 4-jährige Ausbildung als Entwickler digitales Business EFZ</strong>. Mein Fokus liegt auf der Verbindung von Business-Verständnis und technischer Umsetzung.</p>
+          <p data-i18n="about_p1">Ich bin Daniel Luterbach und absolviere aktuell im <strong>4. und letzten Lehrjahr einer 4-jährigen Ausbildung als Entwickler digitales Business EFZ</strong>. Mein Fokus liegt auf der Verbindung von Business-Verständnis und technischer Umsetzung.</p>
           <p data-i18n="about_p2">Bei der <strong>Zürcher Kantonalbank</strong> arbeite ich in einem professionellen Umfeld und sammle praktische Erfahrung in digitalen Prozessen, Daten und Automatisierung.</p>
           <p data-i18n="about_p3">Ich setze Projekte pragmatisch um: von Datenanalysen und API-Integrationen bis zu Webanwendungen, Prototypen und Sicherheitsmodulen. Das Ziel ist immer ein klarer, nutzbarer Mehrwert.</p>
           <p data-i18n="about_p4">AI-Tools wie ChatGPT und Claude nutze ich aktiv für Recherche, Prototyping und Code-Reviews. Gleichzeitig überprüfe ich Ergebnisse fachlich und technisch eigenständig.</p>
@@ -950,11 +1033,11 @@
           <h3 data-i18n="about_highlights_title">Auf einen Blick</h3>
           <div class="highlight-item">
             <span class="highlight-label" data-i18n="hl_status_label">Status</span>
-            <span class="highlight-value" data-i18n="hl_status_value">3. Lehrjahr · <span class="highlight-accent">EFZ</span></span>
+            <span class="highlight-value" data-i18n="hl_status_value">4. Lehrjahr · <span class="highlight-accent">EFZ</span></span>
           </div>
           <div class="highlight-item">
             <span class="highlight-label" data-i18n="hl_duration_label">Lehrzeit</span>
-            <span class="highlight-value" data-i18n="hl_duration_value"><span class="highlight-accent">4 Jahre</span> · 2022–2026</span>
+            <span class="highlight-value" data-i18n="hl_duration_value"><span class="highlight-accent">4 Jahre</span> · 2023–2027</span>
           </div>
           <div class="highlight-item">
             <span class="highlight-label" data-i18n="hl_company_label">Arbeitgeber</span>
@@ -970,7 +1053,7 @@
           </div>
           <div class="highlight-item">
             <span class="highlight-label" data-i18n="hl_avail_label">Verfügbarkeit</span>
-            <span class="highlight-value" data-i18n="hl_avail_value">Ab Sommer 2026</span>
+            <span class="highlight-value" data-i18n="hl_avail_value">Ab Sommer 2027</span>
           </div>
         </div>
       </div>
@@ -1173,7 +1256,7 @@
             </div>
             <div class="contact-info-item">
               <span class="contact-info-label" data-i18n="ci_avail_label">Verfügbar ab</span>
-              <span class="contact-info-value" data-i18n="ci_avail_value">Sommer 2026</span>
+              <span class="contact-info-value" data-i18n="ci_avail_value">Sommer 2027</span>
             </div>
             <p class="contact-response" data-i18n="ci_response">Ich antworte in der Regel innerhalb von 24–48 Stunden.</p>
           </div>
@@ -1226,9 +1309,11 @@
     const i18n = {
       de: {
         page_title: 'Daniel Luterbach | Entwickler digitales Business EFZ in Ausbildung',
-        page_desc: 'Portfolio von Daniel Luterbach: Entwickler digitales Business EFZ in Ausbildung (3. von 4 Jahren) bei der Zürcher Kantonalbank mit Fokus auf digitale Lösungen, Daten, AI und Automatisierung.',
+        page_desc: 'Portfolio von Daniel Luterbach: Entwickler digitales Business EFZ in Ausbildung (4. von 4 Jahren) bei der Zürcher Kantonalbank mit Fokus auf digitale Lösungen, Daten, AI und Automatisierung.',
         og_locale: 'de_CH',
         mobile_menu: 'Menü',
+        desk_sub: 'Entwickler digitales Business EFZ · Zürcher Kantonalbank. Daten, AI und Automatisierung.',
+        desk_classic: 'Klassische Ansicht ↓',
         nav_about: 'Über mich',
         nav_skills: 'Skills',
         nav_projects: 'Projekte',
@@ -1238,7 +1323,7 @@
         hero_tag: 'Offen für Einstiegsmöglichkeiten · Zürich, CH',
         hero_line1: 'Lernender Entwickler digitales Business EFZ',
         hero_line2: 'mit Fokus auf Daten, AI und Automatisierung',
-        hero_subheadline: 'Aktuell im 3. Lehrjahr bei der Zürcher Kantonalbank. Ich entwickle digitale Lösungen an der Schnittstelle von Business und Technik.',
+        hero_subheadline: 'Aktuell im 4. Lehrjahr bei der Zürcher Kantonalbank. Ich entwickle digitale Lösungen an der Schnittstelle von Business und Technik.',
         hero_desc: 'Ich entwickle praxisnahe Projekte mit Python, SQL, TypeScript und Webtechnologien, nutze AI-Tools zur schnelleren Iteration und lege Wert auf saubere Umsetzung, Tests und klare Dokumentation.',
         cta_github: 'Auf GitHub ansehen',
         cta_linkedin: 'LinkedIn öffnen',
@@ -1253,19 +1338,19 @@
         stat_location_value: 'Zürich',
         about_title: 'Über mich',
         about_highlights_title: 'Auf einen Blick',
-        about_p1: 'Ich bin Daniel Luterbach und absolviere aktuell im <strong>3. Lehrjahr eine 4-jährige Ausbildung als Entwickler digitales Business EFZ</strong>. Mein Fokus liegt auf der Verbindung von Business-Verständnis und technischer Umsetzung.',
+        about_p1: 'Ich bin Daniel Luterbach und absolviere aktuell im <strong>4. und letzten Lehrjahr einer 4-jährigen Ausbildung als Entwickler digitales Business EFZ</strong>. Mein Fokus liegt auf der Verbindung von Business-Verständnis und technischer Umsetzung.',
         about_p2: 'Bei der <strong>Zürcher Kantonalbank</strong> arbeite ich in einem professionellen Umfeld und sammle praktische Erfahrung in digitalen Prozessen, Daten und Automatisierung.',
         about_p3: 'Ich setze Projekte pragmatisch um: von Datenanalysen und API-Integrationen bis zu Webanwendungen, Prototypen und Sicherheitsmodulen. Das Ziel ist immer ein klarer, nutzbarer Mehrwert.',
         about_p4: 'AI-Tools wie ChatGPT und Claude nutze ich aktiv für Recherche, Prototyping und Code-Reviews. Gleichzeitig überprüfe ich Ergebnisse fachlich und technisch eigenständig.',
         hl_status_label: 'Status',
-        hl_status_value: '3. Lehrjahr · EFZ',
+        hl_status_value: '4. Lehrjahr · EFZ',
         hl_duration_label: 'Lehrzeit',
-        hl_duration_value: '4 Jahre · 2022–2026',
+        hl_duration_value: '4 Jahre · 2023–2027',
         hl_company_label: 'Arbeitgeber',
         hl_stack_label: 'Haupttechnologien',
         hl_projects_label: 'Projekte auf GitHub',
         hl_avail_label: 'Verfügbarkeit',
-        hl_avail_value: 'Ab Sommer 2026',
+        hl_avail_value: 'Ab Sommer 2027',
         skills_title: 'Skills',
         skill_group_1_title: 'Programmiersprachen & Daten',
         skill_group_2_title: 'Tools & Workflow',
@@ -1326,7 +1411,7 @@
         ci_email_label: 'E-Mail',
         ci_location_label: 'Standort',
         ci_avail_label: 'Verfügbar ab',
-        ci_avail_value: 'Sommer 2026',
+        ci_avail_value: 'Sommer 2027',
         ci_response: 'Ich antworte in der Regel innerhalb von 24–48 Stunden.',
         toast_copied: 'E-Mail kopiert!',
         footer_copy: '© 2026 Daniel Luterbach · Zürich, Schweiz',
@@ -1335,9 +1420,11 @@
       },
       en: {
         page_title: 'Daniel Luterbach | Apprentice Digital Business Developer EFZ',
-        page_desc: 'Portfolio of Daniel Luterbach: Apprentice Digital Business Developer EFZ (3rd of 4 years) at Zürcher Kantonalbank focused on digital solutions, data, AI and automation.',
+        page_desc: 'Portfolio of Daniel Luterbach: Apprentice Digital Business Developer EFZ (4th of 4 years) at Zürcher Kantonalbank focused on digital solutions, data, AI and automation.',
         og_locale: 'en_US',
         mobile_menu: 'Menu',
+        desk_sub: 'Digital Business Developer EFZ · Zürcher Kantonalbank. Data, AI and automation.',
+        desk_classic: 'Classic view ↓',
         nav_about: 'About',
         nav_skills: 'Skills',
         nav_projects: 'Projects',
@@ -1347,7 +1434,7 @@
         hero_tag: 'Open to entry-level opportunities · Zurich, CH',
         hero_line1: 'Apprentice Digital Business Developer EFZ',
         hero_line2: 'focused on data, AI and automation',
-        hero_subheadline: 'Currently in my 3rd year of apprenticeship at Zürcher Kantonalbank, building digital solutions at the intersection of business and technology.',
+        hero_subheadline: 'Currently in the final (4th) year of my apprenticeship at Zürcher Kantonalbank, building digital solutions at the intersection of business and technology.',
         hero_desc: 'I build practical projects with Python, SQL, TypeScript and web technologies, use AI tools to iterate faster, and focus on clean implementation, testing and clear documentation.',
         cta_github: 'View GitHub',
         cta_linkedin: 'Open LinkedIn',
@@ -1362,19 +1449,19 @@
         stat_location_value: 'Zurich',
         about_title: 'About',
         about_highlights_title: 'At a Glance',
-        about_p1: 'I am Daniel Luterbach, currently in my <strong>3rd year of a 4-year apprenticeship as a Digital Business Developer EFZ</strong>. My profile sits at the intersection of business understanding and technical execution.',
+        about_p1: 'I am Daniel Luterbach, currently in the <strong>final year of a 4-year apprenticeship as a Digital Business Developer EFZ</strong>. My profile sits at the intersection of business understanding and technical execution.',
         about_p2: 'At <strong>Zürcher Kantonalbank</strong>, I work in a professional environment and gain practical experience in digital processes, data and automation.',
         about_p3: 'I deliver projects pragmatically: from data analysis and API integrations to web apps, prototypes and security modules. The goal is always a clear and usable outcome.',
         about_p4: 'I actively use AI tools such as ChatGPT and Claude for research, prototyping and code review, while validating results independently.',
         hl_status_label: 'Status',
-        hl_status_value: '3rd year · EFZ',
+        hl_status_value: '4th year · EFZ',
         hl_duration_label: 'Duration',
-        hl_duration_value: '4 years · 2022–2026',
+        hl_duration_value: '4 years · 2023–2027',
         hl_company_label: 'Employer',
         hl_stack_label: 'Core technologies',
         hl_projects_label: 'Projects on GitHub',
         hl_avail_label: 'Availability',
-        hl_avail_value: 'From summer 2026',
+        hl_avail_value: 'From summer 2027',
         skills_title: 'Skills',
         skill_group_1_title: 'Programming & Data',
         skill_group_2_title: 'Tools & Workflow',
@@ -1435,7 +1522,7 @@
         ci_email_label: 'Email',
         ci_location_label: 'Location',
         ci_avail_label: 'Available from',
-        ci_avail_value: 'Summer 2026',
+        ci_avail_value: 'Summer 2027',
         ci_response: 'I usually respond within 24–48 hours.',
         toast_copied: 'Email copied!',
         footer_copy: '© 2026 Daniel Luterbach · Zurich, Switzerland',
@@ -1598,5 +1685,6 @@
       })
       .catch(() => {});
   </script>
+  <script type="module" src="desk.js"></script>
 </body>
 </html>
