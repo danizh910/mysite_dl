@@ -54,7 +54,11 @@ const screenLight = new THREE.PointLight(0x00e5ff, 0, 4.5, 2);
 screenLight.position.set(-0.1, 2.0, -1.9);
 const windowLight = new THREE.PointLight(0x8a7dff, 1.2, 4, 2);
 windowLight.position.set(-2.9, 1.9, 0.9);
-scene.add(hemi, sun, lampLight, screenLight, windowLight);
+// Kantenlicht von hinten: hebt die Figur vom dunklen Hintergrund ab
+const rim = new THREE.DirectionalLight(0x8fe3ff, 1.4);
+rim.position.set(-1.2, 2.6, -3.5);
+rim.target.position.set(0, 1.3, -0.68);
+scene.add(hemi, sun, lampLight, screenLight, windowLight, rim, rim.target);
 
 // ---------- Objekte platzieren ----------
 const room = P.createRoom();

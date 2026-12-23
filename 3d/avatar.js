@@ -3,8 +3,8 @@
 import { THREE, mat, rbox, cyl, sph, capsule, torus, box, at, rot, group, shadows } from './kit.js';
 
 export function createAvatar() {
-  const skin = mat(0xc99673);
-  const skinDark = mat(0xb07f5f);
+  const skin = mat(0xd4a17d, { roughness: 0.6 });
+  const skinDark = mat(0xc08d6a, { roughness: 0.6 });
   const hair = mat(0x16100d);
   const sweater = mat(0xcfc2aa);
   const sweaterDark = mat(0xb8aa92);
@@ -61,7 +61,8 @@ export function createAvatar() {
 
   // --- Kopf ---
   const head = new THREE.Group();
-  at(head, 0, 1.57, 0.01);
+  at(head, 0, 1.585, 0.01);
+  head.scale.setScalar(1.08);
   body.add(head);
   const skull = sph(0.2, skin, 40, 30); skull.scale.set(1, 1.12, 1.03);
   head.add(skull);
@@ -70,9 +71,9 @@ export function createAvatar() {
   const cap = new THREE.Mesh(new THREE.SphereGeometry(0.216, 40, 20, 0, Math.PI * 2, 0, Math.PI * 0.47), hair);
   cap.scale.set(1.07, 1.24, 1.08); at(cap, 0, 0.05, -0.012); cap.rotation.x = -0.3;
   head.add(cap);
-  const fringe = new THREE.Mesh(new THREE.CylinderGeometry(0.212, 0.205, 0.085, 40, 1, true, -Math.PI * 0.36, Math.PI * 0.72), hair);
+  const fringe = new THREE.Mesh(new THREE.CylinderGeometry(0.214, 0.207, 0.1, 40, 1, true, -Math.PI * 0.34, Math.PI * 0.68), hair);
   fringe.material = hair; fringe.material.side = THREE.DoubleSide;
-  at(fringe, 0, 0.14, 0.01); fringe.scale.set(1.02, 1, 1.07); fringe.rotation.x = -0.12;
+  at(fringe, 0, 0.152, 0.002); fringe.scale.set(1.03, 1, 1.03); fringe.rotation.x = -0.06;
   head.add(fringe);
   [-1, 1].forEach((sd) => { const side = at(sph(0.1, hair, 20, 14), sd * 0.17, 0.07, -0.06); side.scale.set(0.42, 0.95, 1.25); head.add(side); });
   const back = at(sph(0.2, hair, 28, 18), 0, 0.02, -0.07); back.scale.set(1.02, 0.95, 0.95);
@@ -91,13 +92,16 @@ export function createAvatar() {
     head.add(eye); eyes.push(eye);
     head.add(at(rot(rbox(0.09, 0.024, 0.026, hair, 0.01), 0, 0, s * -0.08), s * 0.072, 0.09, 0.19));
   });
-  const nose = at(sph(0.03, skinDark, 12, 10), 0, -0.02, 0.208); nose.scale.set(0.85, 1.1, 1);
+  const nose = at(sph(0.026, skinDark, 16, 12), 0, -0.025, 0.205); nose.scale.set(0.8, 1.05, 0.95);
   head.add(nose);
-  const stache = at(rot(capsule(0.009, 0.085, hair, 8), 0, 0, Math.PI / 2), 0, -0.078, 0.2); // Schnurrbart
+  const stache = at(rot(capsule(0.0075, 0.08, hair, 8), 0, 0, Math.PI / 2), 0, -0.08, 0.201); // Schnurrbart
   head.add(stache);
-  const smile = at(torus(0.034, 0.007, mat(0x8a4a3c), 6, 18, Math.PI), 0, -0.1, 0.196); smile.rotation.z = Math.PI;
-  head.add(smile);
-  const goatee = at(sph(0.04, hair, 16, 12), 0, -0.185, 0.16); goatee.scale.set(0.95, 1.05, 0.6); goatee.rotation.x = 0.4; // Kinnbart
+  // Mund: eine feine, ruhige Linie mit leichtem Lächeln
+  const mouthCurve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-0.032, -0.106, 0.198), new THREE.Vector3(0, -0.1145, 0.206), new THREE.Vector3(0.032, -0.106, 0.198));
+  const mouth = new THREE.Mesh(new THREE.TubeGeometry(mouthCurve, 16, 0.0038, 8, false), mat(0x3a2218, { roughness: 0.95, envMapIntensity: 0.2 }));
+  [-1, 1].forEach((sd) => mouth.add(at(sph(0.0038, mouth.material, 8, 6), sd * 0.032, -0.106, 0.198)));
+  head.add(mouth);
+  const goatee = at(sph(0.036, hair, 18, 12), 0, -0.178, 0.168); goatee.scale.set(1.15, 0.95, 0.45); goatee.rotation.x = 0.45; // Kinnbart
   head.add(goatee);
 
   // --- Arme: Schulter-Pivot, Arm entlang +z modelliert (zeigt per lookAt) ---
@@ -158,7 +162,7 @@ export function createAvatar() {
 
     // Atmen
     torso.scale.y = 1 + Math.sin(t * 1.7) * 0.013;
-    head.position.y = 1.57 + Math.sin(t * 1.7) * 0.004;
+    head.position.y = 1.585 + Math.sin(t * 1.7) * 0.004;
 
     // Kopf: zum Ziel oder zur Maus
     let hy = o.pointer.x * 0.5, hp = o.pointer.y * 0.22;
