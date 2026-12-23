@@ -63,19 +63,20 @@ export function createAvatar() {
   const head = new THREE.Group();
   at(head, 0, 1.57, 0.01);
   body.add(head);
-  const skull = sph(0.2, skin, 32, 24); skull.scale.set(1, 1.1, 1.02);
-  const jaw = at(sph(0.16, skin, 24, 16), 0, -0.09, 0.03); jaw.scale.set(1.02, 0.75, 0.95);
-  head.add(skull, jaw);
+  const skull = sph(0.2, skin, 40, 30); skull.scale.set(1, 1.12, 1.03);
+  head.add(skull);
 
-  // Haare: Kalotte, gerader Pony, Seiten kurz
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.214, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), hair);
-  cap.scale.set(1.04, 1.14, 1.06); at(cap, 0, 0.04, -0.015); cap.rotation.x = -0.3;
+  // Haare: glatte Kalotte + gebogener, gerade geschnittener Pony + kurze Seiten
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.216, 40, 20, 0, Math.PI * 2, 0, Math.PI * 0.47), hair);
+  cap.scale.set(1.07, 1.24, 1.08); at(cap, 0, 0.05, -0.012); cap.rotation.x = -0.3;
   head.add(cap);
-  const fringe = at(rot(rbox(0.32, 0.065, 0.07, hair, 0.025), -0.35, 0, 0), 0, 0.148, 0.158);
+  const fringe = new THREE.Mesh(new THREE.CylinderGeometry(0.212, 0.205, 0.085, 40, 1, true, -Math.PI * 0.36, Math.PI * 0.72), hair);
+  fringe.material = hair; fringe.material.side = THREE.DoubleSide;
+  at(fringe, 0, 0.14, 0.01); fringe.scale.set(1.02, 1, 1.07); fringe.rotation.x = -0.12;
   head.add(fringe);
-  for (let i = -3; i <= 3; i++) head.add(at(rot(rbox(0.045, 0.03, 0.06, hair, 0.012), -0.3, 0, i * 0.04), i * 0.045, 0.12, 0.185 - Math.abs(i) * 0.008));
-  [-1, 1].forEach((s) => head.add(at(rot(rbox(0.04, 0.13, 0.16, hair, 0.02), 0, 0, s * 0.05), s * 0.198, 0.06, -0.02)));
-  head.add(at(rot(rbox(0.34, 0.16, 0.06, hair, 0.04), 0.3, 0, 0), 0, 0.02, -0.2));
+  [-1, 1].forEach((sd) => { const side = at(sph(0.1, hair, 20, 14), sd * 0.17, 0.07, -0.06); side.scale.set(0.42, 0.95, 1.25); head.add(side); });
+  const back = at(sph(0.2, hair, 28, 18), 0, 0.02, -0.07); back.scale.set(1.02, 0.95, 0.95);
+  head.add(back);
 
   // Ohren
   [-1, 1].forEach((s) => { const e = at(sph(0.045, skinDark, 12, 10), s * 0.205, 0, -0.005); e.scale.set(0.55, 1, 0.85); head.add(e); });
@@ -92,10 +93,12 @@ export function createAvatar() {
   });
   const nose = at(sph(0.03, skinDark, 12, 10), 0, -0.02, 0.208); nose.scale.set(0.85, 1.1, 1);
   head.add(nose);
-  head.add(at(rot(rbox(0.11, 0.016, 0.02, hair, 0.007), 0, 0, 0), 0, -0.082, 0.198)); // Schnurrbart
+  const stache = at(rot(capsule(0.009, 0.085, hair, 8), 0, 0, Math.PI / 2), 0, -0.078, 0.2); // Schnurrbart
+  head.add(stache);
   const smile = at(torus(0.034, 0.007, mat(0x8a4a3c), 6, 18, Math.PI), 0, -0.1, 0.196); smile.rotation.z = Math.PI;
   head.add(smile);
-  head.add(at(rot(rbox(0.065, 0.065, 0.035, hair, 0.015), 0.3, 0, 0), 0, -0.19, 0.15)); // Kinnbart
+  const goatee = at(sph(0.04, hair, 16, 12), 0, -0.185, 0.16); goatee.scale.set(0.95, 1.05, 0.6); goatee.rotation.x = 0.4; // Kinnbart
+  head.add(goatee);
 
   // --- Arme: Schulter-Pivot, Arm entlang +z modelliert (zeigt per lookAt) ---
   const makeArm = (side) => {
@@ -116,6 +119,9 @@ export function createAvatar() {
   // --- Animation ---
   const qRest = new THREE.Quaternion();
   const qAim = new THREE.Quaternion();
+  const qGoal = new THREE.Quaternion();
+  const qTmp = new THREE.Quaternion();
+  const qKeep = new THREE.Quaternion();
   const e = new THREE.Euler();
   const tmp = new THREE.Vector3();
   const local = new THREE.Vector3();
@@ -123,10 +129,10 @@ export function createAvatar() {
 
   // Ziel-Quaternion eines Arms, der auf worldTarget zeigt
   const aimQuat = (pivot, worldTarget) => {
-    const keep = pivot.quaternion.clone();
+    qKeep.copy(pivot.quaternion);
     pivot.lookAt(worldTarget);
     qAim.copy(pivot.quaternion);
-    pivot.quaternion.copy(keep);
+    pivot.quaternion.copy(qKeep);
     return qAim;
   };
 
@@ -171,24 +177,23 @@ export function createAvatar() {
     const blink = (t % 4.3) < 0.11 || ((t + 0.3) % 9.1) < 0.1 ? 0.12 : 1;
     eyes.forEach((eye) => { eye.scale.y = blink; });
 
-    // Arme
+    // Arme (ohne Allokationen pro Frame)
     ['L', 'R'].forEach((side, i) => {
       const pivot = arms[side];
-      // Ruhepose: Hände auf der Tastatur, leichtes Tippen
       const typing = o.calm ? 0 : Math.max(0, Math.sin(t * 13 + i * 1.9)) * 0.07;
       e.set(0.5 + typing, side === 'L' ? -0.22 : 0.22, 0);
       qRest.setFromEuler(e);
-      let goal = qRest;
+      qGoal.copy(qRest);
       if (state.wave > 0.01 && side === 'R') {
         e.set(-1.25, 0.45, Math.sin(t * 13) * 0.45);
-        goal = qRest.clone().slerp(new THREE.Quaternion().setFromEuler(e), state.wave);
+        qTmp.setFromEuler(e); qGoal.slerp(qTmp, state.wave);
       } else if (state.point > 0.01 && side === state.pointSide && o.point) {
-        goal = qRest.clone().slerp(aimQuat(pivot, o.point), state.point);
+        qGoal.slerp(aimQuat(pivot, o.point), state.point);
       } else if (state.point > 0.5) {
-        e.set(1.15, side === 'L' ? -0.35 : 0.35, 0); // anderer Arm ruht auf dem Bein
-        goal = qRest.clone().slerp(new THREE.Quaternion().setFromEuler(e), state.point);
+        e.set(1.15, side === 'L' ? -0.35 : 0.35, 0);
+        qTmp.setFromEuler(e); qGoal.slerp(qTmp, state.point);
       }
-      pivot.quaternion.slerp(goal, k(8));
+      pivot.quaternion.slerp(qGoal, k(8));
     });
   };
 

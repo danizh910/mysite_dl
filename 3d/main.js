@@ -1,9 +1,6 @@
 // 3D-Portfolio Daniel Luterbach – Szene, Kameraregie, automatische Tour.
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { at, rot, mat, rbox, shadows } from './kit.js';
 import { createAvatar } from './avatar.js';
 import * as P from './props.js';
@@ -23,31 +20,35 @@ let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference: 'high-performance' });
 } catch (err) { stage.classList.add('desk-failed'); throw err; }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 1.75));
+// Auflösung passt sich der Leistung an (siehe adaptQuality)
+const DPR_MAX = Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2);
+let dpr = Math.min(DPR_MAX, isMobile ? 1.25 : 1.5);
+renderer.setPixelRatio(dpr);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = !isMobile;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; // Schatten nur neu berechnen, wenn sich etwas bewegt
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 60);
 
-const composer = isMobile ? null : new EffectComposer(renderer);
-let bloom;
-if (composer) {
-  composer.addPass(new RenderPass(scene, camera));
-  bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.5, 0.4, 0.95);
-  composer.addPass(bloom);
-  composer.addPass(new OutputPass());
-}
+// Weiches Studio-Umgebungslicht (einmal berechnet, kostet danach nichts)
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+pmrem.dispose();
 
 // ---------- Licht ----------
-const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x2a2340, 1.05);
-const sun = new THREE.DirectionalLight(0xffffff, 1.25);
+const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x2a2340, 0.35);
+const sun = new THREE.DirectionalLight(0xfff4e6, 1.6);
 sun.position.set(3.5, 6.5, 4.5);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.radius = 4;
 Object.assign(sun.shadow.camera, { left: -4.5, right: 4.5, top: 4, bottom: -2, near: 1, far: 18 });
-sun.shadow.bias = -0.0008;
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.02;
 const lampLight = new THREE.PointLight(0xffc98a, 0, 3.5, 2);
 const screenLight = new THREE.PointLight(0x00e5ff, 0, 4.5, 2);
 screenLight.position.set(-0.1, 2.0, -1.9);
@@ -80,9 +81,8 @@ const music = at(rot(P.createMusicCorner(), 0, -0.45, 0), 2.5, 0.5, -1.05);
 const shelf = at(P.createShelf(), 2.1, 0, -2.38);
 const plantA = at(P.createPlant(), -2.95, 0, -2.1);
 const plantB = at(rot(P.createPlant(), 0, 1, 0), 3.1, 0, 0.1); plantB.scale.setScalar(0.85);
-const dust = P.createDust(isMobile ? 70 : 160);
-scene.add(projScreen, chartScreen, books, mug, badge, card, diploma, cork, sideboard, music, shelf, plantA, plantB, dust);
-const tickers = [projScreen, chartScreen, mug, music, shelf, dust];
+scene.add(projScreen, chartScreen, books, mug, badge, card, diploma, cork, sideboard, music, shelf, plantA, plantB);
+const tickers = [projScreen, chartScreen, mug, music, shelf];
 
 // ---------- Klickbare Objekte ----------
 const clickables = {};
@@ -110,8 +110,8 @@ const worldOf = (key, v = new THREE.Vector3()) => {
 const SHOTS = {
   home: { dir: [0.45, 0.26, 1], dist: 6.4 },
   avatar: { dir: [0.32, 0.14, 1], dist: 2.9 },
-  data: { dir: [-0.2, -0.04, 1], dist: 3.1 },
-  projects: { dir: [0.12, -0.05, 1], dist: 3.4 },
+  data: { dir: [0.32, 0.2, 1], dist: 3.0 },
+  projects: { dir: [-0.3, 0.2, 1], dist: 3.3 },
   diploma: { dir: [0.35, -0.04, 1], dist: 2.6 },
   badge: { dir: [0.2, 0.9, 0.75], dist: 1.7 },
   skills: { dir: [0.5, 0.42, 1], dist: 2.2 },
@@ -310,25 +310,31 @@ function setHover(c, el) {
     ui.tooltip.classList.toggle('show', !!ui.tooltip.textContent);
   } else { canvas.style.cursor = ''; ui.tooltip.classList.remove('show'); }
 }
-const pickObjects = Object.values(clickables).map((c) => c.obj);
+// Unsichtbare Hitboxen statt aller Einzelteile → schnelles Raycasting
+const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
+const proxies = [];
+const buildProxies = () => {
+  Object.values(clickables).forEach((c) => {
+    const box3 = new THREE.Box3().setFromObject(c.obj);
+    const size = box3.getSize(new THREE.Vector3()), center = box3.getCenter(new THREE.Vector3());
+    const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(size.x, 0.12), Math.max(size.y, 0.12), Math.max(size.z, 0.12)), proxyMat);
+    m.position.copy(center); m.userData.c = c;
+    scene.add(m); proxies.push(m);
+  });
+};
 const pick = (cx, cy) => {
   const r = canvas.getBoundingClientRect();
   ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  const hit = ray.intersectObjects(pickObjects, true)[0];
-  if (!hit) return null;
-  let o = hit.object;
-  while (o) { const c = Object.values(clickables).find((x) => x.obj === o); if (c) return c; o = o.parent; }
-  return null;
+  const hit = ray.intersectObjects(proxies, false)[0];
+  return hit ? hit.object.userData.c : null;
 };
+let pendingHover = null;
 canvas.addEventListener('pointermove', (e) => {
   const r = canvas.getBoundingClientRect();
   pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
   pointer.y = ((e.clientY - r.top) / r.height) * 2 - 1;
-  if (e.pointerType === 'mouse') {
-    setHover(pick(e.clientX, e.clientY));
-    ui.tooltip.style.transform = `translate(${e.clientX - r.left + 14}px, ${e.clientY - r.top + 14}px)`;
-  }
+  if (e.pointerType === 'mouse') pendingHover = { x: e.clientX, y: e.clientY, rx: e.clientX - r.left, ry: e.clientY - r.top };
 });
 canvas.addEventListener('pointerleave', () => setHover(null));
 canvas.addEventListener('click', (e) => {
@@ -348,10 +354,10 @@ const applyTheme = () => {
   room.userData.plankMat.color.set(light ? 0xc0c4d8 : 0x20243a);
   room.userData.rug.material.color.set(light ? 0xbcc1da : 0x272b48);
   room.userData.trim.color.set(light ? 0x0094c8 : 0x00e5ff);
-  hemi.intensity = light ? 1.5 : 1.05;
-  sun.intensity = light ? 1.6 : 1.05;
-  if (bloom) bloom.strength = light ? 0.15 : 0.45;
-  dust.material.opacity = light ? 0.2 : 0.55;
+  hemi.intensity = light ? 0.7 : 0.35;
+  sun.intensity = light ? 2.0 : 1.6;
+  renderer.toneMappingExposure = light ? 1.0 : 1.05;
+  shadowDirty = 2;
 };
 const applyLang = () => {
   ui.hint.textContent = L().hint;
@@ -377,8 +383,7 @@ const driftPos = new THREE.Vector3();
 const resize = () => {
   const w = stage.clientWidth, h = stage.clientHeight;
   renderer.setSize(w, h, false);
-  composer?.setSize(w, h);
-  bloom?.resolution.set(w / 2, h / 2);
+  shadowDirty = 2;
   camera.aspect = w / h; camera.updateProjectionMatrix();
   if (cam.key) { const s = computeShot(cam.key, cam.sx, cam.sy); cam.toPos.copy(s.pos); cam.toTgt.copy(s.tgt); if (cam.t >= 1) { cam.pos.copy(s.pos); cam.tgt.copy(s.tgt); } }
 };
@@ -396,7 +401,23 @@ const projectMarkers = () => {
   });
 };
 
-const render = () => { composer ? composer.render() : renderer.render(scene, camera); projectMarkers(); };
+let shadowDirty = 2, frame = 0;
+const render = () => {
+  if (renderer.shadowMap.enabled && (shadowDirty > 0 || frame % 4 === 0)) { renderer.shadowMap.needsUpdate = true; shadowDirty = Math.max(0, shadowDirty - 1); }
+  renderer.render(scene, camera);
+  projectMarkers();
+};
+
+// Adaptive Qualität: misst die Framezeit und passt die Auflösung an
+let ftAcc = 0, ftN = 0;
+const adaptQuality = (dt) => {
+  ftAcc += dt; ftN++;
+  if (ftN < 45) return;
+  const avg = ftAcc / ftN; ftAcc = 0; ftN = 0;
+  const next = avg > 0.024 ? Math.max(0.75, dpr - 0.25) : avg < 0.0125 ? Math.min(DPR_MAX, dpr + 0.25) : dpr;
+  if (next !== dpr) { dpr = next; renderer.setPixelRatio(dpr); resize(); }
+  if (avg > 0.04 && renderer.shadowMap.enabled && dpr <= 0.75) { renderer.shadowMap.enabled = false; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); }
+};
 
 const animate = () => {
   if (!running) return;
@@ -425,6 +446,9 @@ const animate = () => {
   cycleAcc += dt;
   if (current !== 'projects' && cycleAcc > 4.5) { cycleAcc = 0; cycleIdx = (cycleIdx + 1) % PROJECTS.length; projScreen.userData.show(PROJECTS[cycleIdx].id); }
 
+  // Hover einmal pro Frame auswerten
+  if (pendingHover) { setHover(pick(pendingHover.x, pendingHover.y)); ui.tooltip.style.transform = `translate(${pendingHover.rx + 14}px, ${pendingHover.ry + 14}px)`; pendingHover = null; }
+
   // Avatar
   avatar.update(t, dt, {
     pointer, calm: !!avatarCmd.point,
@@ -432,7 +456,9 @@ const animate = () => {
     wave: t < waveUntil
   });
   tickers.forEach((o) => o.userData.tick?.(dt, t));
+  frame++;
   render();
+  adaptQuality(dt);
 };
 
 const start = () => { if (running) return; running = true; clock.getDelta(); animate(); };
@@ -445,6 +471,7 @@ window.addEventListener('resize', resize);
 applyTheme();
 applyLang();
 resize();
+buildProxies();
 goTo('home', 0, 0, 0.01);
 const startShot = computeShot('home');
 cam.pos.copy(startShot.pos).add(new THREE.Vector3(2.5, 2.2, 4));

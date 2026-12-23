@@ -1,23 +1,18 @@
 // Gemeinsame Bausteine für alle Modelle: Materialien und Grundformen.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+export { RoundedBoxGeometry };
 
-// 4-stufiges Cartoon-Shading
-const gradient = (() => {
-  const t = new THREE.DataTexture(new Uint8Array([70, 140, 205, 255]), 4, 1, THREE.RedFormat);
-  t.minFilter = t.magFilter = THREE.NearestFilter;
-  t.needsUpdate = true;
-  return t;
-})();
-
-export const mat = (color, extra = {}) => new THREE.MeshToonMaterial({ color, gradientMap: gradient, ...extra });
+// Sauberes, mattes Material (wie lackiertes Holz/Kunststoff) – wirkt mit dem Umgebungslicht weich und hochwertig
+export const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.72, metalness: 0, envMapIntensity: 0.55, ...extra });
 export const glow = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...extra });
+export const screenMat = (map, color = 0xdedede) => new THREE.MeshBasicMaterial({ map, color, toneMapped: false });
 
 const geoCache = new Map();
 const cached = (key, make) => { if (!geoCache.has(key)) geoCache.set(key, make()); return geoCache.get(key); };
 
 // Abgerundete Box (Radius automatisch begrenzt)
-export const rbox = (w, h, d, m, r = 0.02, seg = 3) => {
+export const rbox = (w, h, d, m, r = 0.02, seg = 4) => {
   const rr = Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4, d / 2 - 1e-4);
   return new THREE.Mesh(cached(`rb${w}|${h}|${d}|${rr}|${seg}`, () => new RoundedBoxGeometry(w, h, d, seg, rr)), m);
 };

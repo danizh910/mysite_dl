@@ -1,5 +1,5 @@
 // Alle Objekte im Raum – jedes ist ein eigenes, wiederverwendbares Modell.
-import { THREE, mat, glow, rbox, box, cyl, sph, torus, plane, at, rot, group, shadows, canvasTexture, roundRect } from './kit.js';
+import { THREE, mat, glow, screenMat, rbox, box, cyl, sph, torus, plane, at, rot, group, shadows, canvasTexture, roundRect } from './kit.js';
 
 export const palette = {
   wood: 0x4a3a30, woodLight: 0x6b5443, dark: 0x1c1d26, steel: 0x6a6f82,
@@ -16,16 +16,13 @@ export function createRoom() {
   const back = at(box(16, 6, 0.2, wallMat), 0, 3, -2.7);
   const side = at(box(0.2, 6, 16, wallMat), -3.6, 3, 0);
   back.receiveShadow = side.receiveShadow = true;
-  // Parkett-Andeutung
-  const planks = new THREE.Group();
   const plankMat = mat(0x20243a);
-  for (let i = -7; i < 8; i++) planks.add(at(box(0.012, 0.004, 16, plankMat), i * 0.55, 0.002, 0));
   const rug = rot(new THREE.Mesh(new THREE.CircleGeometry(2.1, 48), mat(0x272b48)), -Math.PI / 2, 0, 0);
   at(rug, 0.1, 0.006, -0.2); rug.receiveShadow = true;
-  const rugRing = rot(torus(2.0, 0.015, glow(palette.cyan, { transparent: true, opacity: 0.35 }), 4, 64), Math.PI / 2, 0, 0);
+  const rugRing = rot(torus(2.0, 0.008, glow(palette.cyan, { transparent: true, opacity: 0.25 }), 4, 96), Math.PI / 2, 0, 0);
   at(rugRing, 0.1, 0.01, -0.2);
   const trim = glow(palette.cyan);
-  g.add(floor, planks, back, side, rug, rugRing, at(box(16, 0.025, 0.02, trim), 0, 0.12, -2.59), at(box(0.02, 0.025, 16, trim), -3.49, 0.12, 0));
+  g.add(floor, back, side, rug, rugRing, at(box(16, 0.012, 0.012, trim), 0, 0.1, -2.595), at(box(0.012, 0.012, 16, trim), -3.495, 0.1, 0));
   g.userData = { floorMat, wallMat, rug, trim, plankMat };
   return g;
 }
@@ -49,7 +46,7 @@ export function createWindow() {
   const frameMat = mat(0x2a2d3d);
   const g = group(
     rbox(1.5, 1.3, 0.08, frameMat, 0.03),
-    at(plane(1.38, 1.18, new THREE.MeshBasicMaterial({ map: tex.t, toneMapped: false })), 0, 0, 0.041),
+    at(plane(1.38, 1.18, screenMat(tex.t, 0xffffff)), 0, 0, 0.041),
     at(box(0.04, 1.18, 0.05, frameMat), 0, 0, 0.05),
     at(box(1.38, 0.04, 0.05, frameMat), 0, 0.1, 0.05),
     at(rbox(1.7, 0.06, 0.18, mat(palette.cream), 0.02), 0, -0.68, 0.06)
@@ -99,7 +96,7 @@ export function createLaptop() {
   tex.t.needsUpdate = true;
   const lid = group(
     at(rbox(0.52, 0.34, 0.016, body, 0.012), 0, 0.17, 0),
-    at(plane(0.2, 0.125, new THREE.MeshBasicMaterial({ map: tex.t })), 0, 0.18, 0.0095),
+    at(plane(0.2, 0.125, screenMat(tex.t)), 0, 0.18, 0.0095),
     at(rot(plane(0.48, 0.3, glow(0x0e3a4a)), 0, Math.PI, 0), 0, 0.17, -0.009)
   );
   at(lid, 0, 0.012, 0.17); lid.rotation.x = -0.28;
@@ -110,7 +107,7 @@ export function createLaptop() {
 // ---------- Bildschirme ----------
 const screenFrame = (w, h, tex) => {
   const frame = mat(0x101117);
-  const g = group(rbox(w + 0.1, h + 0.1, 0.06, frame, 0.025), at(plane(w, h, new THREE.MeshBasicMaterial({ map: tex, color: 0xc9c9c9 })), 0, 0, 0.031));
+  const g = group(rbox(w + 0.1, h + 0.1, 0.06, frame, 0.025), at(plane(w, h, screenMat(tex, 0xc9c9c9)), 0, 0, 0.031));
   g.add(at(box(0.06, 0.25, 0.04, frame), 0, 0, -0.06)); // Wandhalter
   return g;
 };
@@ -223,7 +220,7 @@ export function createBadge() {
   ctx.fillStyle = '#111'; ctx.font = 'bold 26px Arial'; ctx.textAlign = 'center'; ctx.fillText('Daniel L.', 128, 290);
   ctx.font = '18px Arial'; ctx.fillStyle = '#555'; ctx.fillText('Digital Business', 128, 320);
   tex.t.needsUpdate = true;
-  const card = group(rbox(0.13, 0.008, 0.18, mat(0xd8d8d8), 0.004), at(rot(plane(0.125, 0.175, new THREE.MeshBasicMaterial({ map: tex.t, color: 0xbdbdbd })), -Math.PI / 2, 0, 0), 0, 0.0045, 0));
+  const card = group(rbox(0.13, 0.008, 0.18, mat(0xd8d8d8), 0.004), at(rot(plane(0.125, 0.175, screenMat(tex.t, 0xbdbdbd)), -Math.PI / 2, 0, 0), 0, 0.0045, 0));
   const lanyard = at(rot(torus(0.17, 0.009, mat(0x0a5cc2), 4, 32), Math.PI / 2, 0, 0), 0, 0.003, -0.26); lanyard.scale.set(0.75, 1.25, 1);
   const clip = at(rbox(0.03, 0.01, 0.04, mat(palette.steel), 0.004), 0, 0.005, -0.1);
   return shadows(group(card, lanyard, clip));
@@ -239,7 +236,7 @@ export function createBusinessCard() {
   ctx.fillStyle = '#edf0ff'; ctx.font = 'bold 40px Arial'; ctx.fillText('Daniel Luterbach', 32, 190);
   ctx.fillStyle = '#8f96b3'; ctx.font = '22px monospace'; ctx.fillText('Digital Business · Data · AI', 32, 230);
   tex.t.needsUpdate = true;
-  const card = group(rbox(0.2, 0.006, 0.117, mat(0x0b0d16), 0.003), at(rot(plane(0.196, 0.113, new THREE.MeshBasicMaterial({ map: tex.t })), -Math.PI / 2, 0, 0), 0, 0.0035, 0));
+  const card = group(rbox(0.2, 0.006, 0.117, mat(0x0b0d16), 0.003), at(rot(plane(0.196, 0.113, screenMat(tex.t)), -Math.PI / 2, 0, 0), 0, 0.0035, 0));
   const holder = at(rbox(0.24, 0.02, 0.15, mat(palette.steel), 0.008), 0, -0.012, 0);
   // ein paar Karten als Stapel
   const stack = group(holder, at(card.clone(), 0.004, 0.003, 0.002), at(card, 0, 0.01, 0));
@@ -260,7 +257,7 @@ export function createDiploma() {
   ctx.fillStyle = '#fff'; ctx.font = 'bold 30px Arial'; ctx.fillText('+', 420, 321);
   tex.t.needsUpdate = true;
   const frame = mat(0x1d1a17);
-  return group(rbox(0.86, 0.66, 0.05, frame, 0.015), at(plane(0.78, 0.58, new THREE.MeshBasicMaterial({ map: tex.t, color: 0xbdbdbd })), 0, 0, 0.026));
+  return group(rbox(0.86, 0.66, 0.05, frame, 0.015), at(plane(0.78, 0.58, screenMat(tex.t, 0xbdbdbd)), 0, 0, 0.026));
 }
 
 export function createCorkboard(getLang) {
@@ -286,7 +283,7 @@ export function createCorkboard(getLang) {
     tex.t.needsUpdate = true;
   };
   draw();
-  const g = group(rbox(1.1, 0.8, 0.045, mat(0x6b4b2e), 0.02), at(plane(1.02, 0.73, new THREE.MeshBasicMaterial({ map: tex.t, color: 0xcccccc })), 0, 0, 0.024));
+  const g = group(rbox(1.1, 0.8, 0.045, mat(0x6b4b2e), 0.02), at(plane(1.02, 0.73, screenMat(tex.t, 0xcccccc)), 0, 0, 0.024));
   g.userData.redraw = draw;
   return g;
 }
