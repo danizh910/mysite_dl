@@ -1,13 +1,15 @@
 // Kleiner Hardgroove-Loop, komplett im Browser synthetisiert (keine Audiodatei).
 const BPM = 134;
-let ctx, master, comp, timer, noiseBuf, nextTime = 0, step = 0, playing = false, startTime = 0;
+let ctx, master, comp, analyser, levelBuf, timer, noiseBuf, nextTime = 0, step = 0, playing = false, startTime = 0;
 
 const init = () => {
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -14; comp.ratio.value = 4;
   master = ctx.createGain(); master.gain.value = 0;
+  analyser = ctx.createAnalyser(); analyser.fftSize = 512; levelBuf = new Float32Array(analyser.fftSize);
   master.connect(comp).connect(ctx.destination);
+  comp.connect(analyser);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -61,12 +63,20 @@ const schedule = () => {
 export const music = {
   get playing() { return playing; },
   start() {
+    // iPhone: auch bei Lautlos-Schalter abspielen (Safari 17+)
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
     if (!ctx) init();
-    ctx.resume();
-    playing = true; step = 0; nextTime = ctx.currentTime + 0.06; startTime = nextTime;
-    master.gain.cancelScheduledValues(ctx.currentTime);
-    master.gain.setTargetAtTime(0.55, ctx.currentTime, 0.15);
-    timer = setInterval(schedule, 25);
+    // iOS/Safari: Audio im Klick «entsperren» mit einem stillen Buffer
+    const unlock = ctx.createBufferSource(); unlock.buffer = ctx.createBuffer(1, 1, 22050); unlock.connect(ctx.destination); unlock.start(0);
+    playing = true;
+    const go = () => {
+      if (!playing) return;
+      step = 0; nextTime = ctx.currentTime + 0.06; startTime = nextTime;
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.setTargetAtTime(0.7, ctx.currentTime, 0.1);
+      clearInterval(timer); timer = setInterval(schedule, 25); schedule();
+    };
+    ctx.state === 'running' ? go() : ctx.resume().then(go).catch(go);
   },
   stop() {
     if (!ctx || !playing) return;
@@ -75,6 +85,13 @@ export const music = {
     clearInterval(timer);
   },
   toggle() { this.playing ? this.stop() : this.start(); return this.playing; },
+  // Echter Pegel des Signals (0..1)
+  level() {
+    if (!analyser) return 0;
+    analyser.getFloatTimeDomainData(levelBuf);
+    let sum = 0; for (let i = 0; i < levelBuf.length; i++) sum += levelBuf[i] * levelBuf[i];
+    return Math.sqrt(sum / levelBuf.length);
+  },
   // 0..1 Puls im Takt der Kick (für Lautsprecher-Animation)
   beat() {
     if (!playing || !ctx) return 0;

@@ -297,34 +297,43 @@ export function createDiploma() {
   return group(rbox(0.86, 0.66, 0.05, frame, 0.015), at(plane(0.78, 0.58, screenMat(tex.t, 0xbdbdbd)), 0, 0, 0.026));
 }
 
-// Pinnwand mit Bucketlist-Postkarten
+// Bucketlist-Board: ruhiges, typografisches Design passend zum Raum
 export function createCorkboard(getLang) {
-  const tex = canvasTexture(900, 640);
-  const cols = ['#fff27a', '#7ff0ff', '#ffb2d9', '#b9ff9a', '#ffd3a5', '#d6c8ff'];
-  const icons = ['🪂', '🇧🇷', '🦧', '🗿', '🚂', '🇩🇪'];
-  const tilt = [-0.05, 0.04, -0.03, 0.05, -0.04, 0.03];
+  const W = 900, H = 640;
+  const tex = canvasTexture(W, H);
   const draw = () => {
-    const { ctx, c } = tex;
-    ctx.fillStyle = '#b48a5c'; ctx.fillRect(0, 0, c.width, c.height);
-    for (let i = 0; i < 1400; i++) { ctx.fillStyle = `rgba(80,50,20,${Math.random() * 0.22})`; ctx.fillRect(Math.random() * c.width, Math.random() * c.height, 2, 2); }
-    ctx.fillStyle = '#2b1d12'; ctx.font = 'bold 40px "Space Mono", monospace'; ctx.fillText(getLang() === 'en' ? 'BUCKET LIST' : 'BUCKETLIST', 34, 58);
-    BUCKET[getLang()].forEach((txt, i) => {
-      const x = 34 + (i % 3) * 285, y = 90 + Math.floor(i / 3) * 270;
-      ctx.save(); ctx.translate(x + 125, y + 115); ctx.rotate(tilt[i]); ctx.translate(-125, -115);
-      ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(7, 9, 250, 230);
-      ctx.fillStyle = cols[i]; ctx.fillRect(0, 0, 250, 230);
-      ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(125, 14, 10, 0, Math.PI * 2); ctx.fill();
-      ctx.font = '64px serif'; ctx.textAlign = 'center'; ctx.fillText(icons[i], 125, 104);
-      ctx.fillStyle = '#222'; ctx.font = 'bold 24px "Space Mono", monospace';
-      const words = txt.split(' '); const lines = []; let line = '';
-      words.forEach((w) => { if ((line + ' ' + w).trim().length > 15) { lines.push(line.trim()); line = w; } else line += ' ' + w; }); lines.push(line.trim());
-      lines.slice(0, 3).forEach((l, j) => ctx.fillText(l, 125, 152 + j * 30));
-      ctx.textAlign = 'left'; ctx.restore();
+    const { ctx } = tex;
+    const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#161a27'); bg.addColorStop(1, '#10131d');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(255,255,255,0.035)'; ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    const en = getLang() === 'en';
+    ctx.fillStyle = '#00e5ff'; ctx.font = '600 20px "Space Mono", monospace'; ctx.fillText(en ? '// BUCKET LIST' : '// BUCKETLIST', 44, 62);
+    ctx.fillStyle = '#edf0ff'; ctx.font = '700 42px "Syne", "Space Mono", sans-serif'; ctx.fillText(en ? 'Things I will do.' : 'Was ich noch erleben will.', 44, 112);
+    const items = BUCKET[getLang()];
+    const cw = 256, ch = 196, gap = 22, x0 = 44, y0 = 150;
+    items.forEach(([title, place, code], i) => {
+      const x = x0 + (i % 3) * (cw + gap), y = y0 + Math.floor(i / 3) * (ch + gap);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; roundRect(ctx, x + 4, y + 6, cw, ch, 14); ctx.fill();
+      ctx.fillStyle = '#eee9dc'; roundRect(ctx, x, y, cw, ch, 14); ctx.fill();
+      ctx.fillStyle = '#9aa0b4'; ctx.font = '600 16px "Space Mono", monospace'; ctx.fillText(String(i + 1).padStart(2, '0'), x + 20, y + 34);
+      ctx.strokeStyle = '#11131c'; ctx.lineWidth = 2; roundRect(ctx, x + cw - 64, y + 16, 44, 26, 13); ctx.stroke();
+      ctx.fillStyle = '#11131c'; ctx.font = '700 15px "Space Mono", monospace'; ctx.textAlign = 'center'; ctx.fillText(code, x + cw - 42, y + 34); ctx.textAlign = 'left';
+      ctx.fillStyle = '#11131c';
+      let fs = 27; ctx.font = `700 ${fs}px "Syne", "Space Mono", sans-serif`;
+      while (fs > 18 && Math.max(...title.split(' ').map((w) => ctx.measureText(w).width)) > cw - 40) { fs--; ctx.font = `700 ${fs}px "Syne", "Space Mono", sans-serif`; }
+      const words = title.split(' '); let line = '', ly = y + 104;
+      words.forEach((w) => { const test = (line ? line + ' ' : '') + w; if (ctx.measureText(test).width > cw - 40 && line) { ctx.fillText(line, x + 20, ly); line = w; ly += 32; } else line = test; });
+      ctx.fillText(line, x + 20, ly);
+      ctx.fillStyle = '#5f6577'; ctx.font = '16px "Space Mono", monospace'; ctx.fillText(place, x + 20, y + ch - 24);
+      ctx.strokeStyle = '#00a7c2'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x + cw - 32, y + ch - 30, 10, 0, Math.PI * 2); ctx.stroke();
     });
     tex.t.needsUpdate = true;
   };
   draw();
-  const g = group(rbox(1.3, 0.94, 0.045, mat(0x6b4b2e), 0.02), at(plane(1.22, 0.87, screenMat(tex.t, 0xd6d6d6)), 0, 0, 0.024));
+  const frame = mat(0x0c0e15, { roughness: 0.5 });
+  const g = group(rbox(1.34, 0.98, 0.04, frame, 0.02), at(plane(1.28, 0.91, screenMat(tex.t, 0xf2f2f2)), 0, 0, 0.022));
   g.userData.redraw = draw;
   return g;
 }
@@ -352,7 +361,7 @@ export function createMusicCorner() {
   g.userData.tick = (dt) => {
     const on = musicPlayer.playing;
     record.rotation.y += dt * (on ? 3.5 : 0.25); label.rotation.y = record.rotation.y;
-    const beat = musicPlayer.beat();
+    const beat = Math.max(musicPlayer.beat(), Math.min(1, musicPlayer.level() * 2.2));
     [left, right].forEach((s) => s.userData.cone.scale.setScalar(1 + beat * 0.3));
     arm.rotation.y = on ? 0.75 : 0.5;
   };

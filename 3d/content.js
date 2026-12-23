@@ -90,8 +90,8 @@ const skills = (lang) => lang === 'en'
   : `<h3 class="p3-h">Werkzeugkasten</h3><p class="p3-inline">Python · SQL · TypeScript · Next.js · Tailwind · Postgres (Neon / Supabase) · Vercel · Git · Power BI – und AI als tägliches Werkzeug: Claude und ChatGPT für Spezifikation, Prototypen und Reviews. Was rauskommt, prüfe ich selbst.</p>`;
 
 export const BUCKET = {
-  de: ['Gleitschirm-Kurs', 'Fallschirmsprung in Brasilien', 'Orang-Utans im Dschungel', 'Maya-Stätten und ihre Höhlen', 'Iron Ore Train in Mauretanien', '2–3 Monate in Berlin wohnen'],
-  en: ['Paragliding course', 'Skydiving in Brazil', 'Orangutans in the jungle', 'Maya sites and their caves', 'Iron ore train in Mauritania', 'Live in Berlin for 2–3 months']
+  de: [['Gleitschirm', 'Schweiz', 'CH'], ['Fallschirmsprung', 'Brasilien', 'BR'], ['Orang-Utans', 'Borneo', 'ID'], ['Maya-Stätten', 'Mexiko', 'MX'], ['Iron Ore Train', 'Mauretanien', 'MR'], ['3 Monate Berlin', 'Deutschland', 'DE']],
+  en: [['Paragliding', 'Switzerland', 'CH'], ['Skydiving', 'Brazil', 'BR'], ['Orangutans', 'Borneo', 'ID'], ['Maya sites', 'Mexico', 'MX'], ['Iron ore train', 'Mauritania', 'MR'], ['3 months Berlin', 'Germany', 'DE']]
 };
 
 export const STATIONS = [

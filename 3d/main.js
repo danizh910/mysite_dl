@@ -524,4 +524,4 @@ stage.classList.add('desk-ready');
 start();
 setTimeout(() => { if (!current) waveUntil = clock.elapsedTime + 2.2; }, reduced ? 0 : 2200);
 
-window.__desk = { scene, camera, openStation, closeAll };
+window.__desk = { scene, camera, openStation, closeAll, player };
