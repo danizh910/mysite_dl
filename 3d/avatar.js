@@ -189,7 +189,8 @@ export function createAvatar() {
       qRest.setFromEuler(e);
       qGoal.copy(qRest);
       if (state.wave > 0.01 && side === 'R') {
-        e.set(-1.25, 0.45, Math.sin(t * 13) * 0.45);
+        // Winken nach aussen (weg vom Kopf), kleine Amplitude
+        e.set(-1.2, -0.55 + Math.sin(t * 11) * 0.16, -0.2);
         qTmp.setFromEuler(e); qGoal.slerp(qTmp, state.wave);
       } else if (state.point > 0.01 && side === state.pointSide && o.point) {
         qGoal.slerp(aimQuat(pivot, o.point), state.point);
