@@ -1008,6 +1008,16 @@
       .desk-panel { bottom: 66px; height: 58%; }
       .desk-markers { display: none; }
     }
+
+    /* ---------- v5 ---------- */
+    .p3-note { font-size: .78rem !important; color: var(--accent) !important; }
+    .p3-inline { font-size: .82rem !important; }
+    .p3-bucket { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .p3-bucket li { padding: 10px 12px 10px 34px; position: relative; border: 1px dashed var(--border); border-radius: 12px; font-size: .8rem; }
+    .p3-bucket li::before { content: ''; position: absolute; left: 12px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border: 1.5px solid var(--accent); border-radius: 4px; }
+    .p3-play { font: inherit; font-size: .78rem; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; margin-top: 6px; }
+    .p3-play.on, .p3-play:hover { background: var(--accent); color: #05070c; }
+    @media (max-width: 520px) { .p3-bucket { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>

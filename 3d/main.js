@@ -5,6 +5,7 @@ import { at, rot, mat, rbox, shadows } from './kit.js';
 import { createAvatar } from './avatar.js';
 import * as P from './props.js';
 import { STATIONS, UI, PROJECTS, CONTACT } from './content.js';
+import { music as player } from './music.js';
 
 const $ = (id) => document.getElementById(id);
 const stage = $('deskStage');
@@ -63,7 +64,11 @@ scene.add(hemi, sun, lampLight, screenLight, windowLight, rim, rim.target);
 // ---------- Objekte platzieren ----------
 const room = P.createRoom();
 scene.add(room);
-scene.add(P.createWindow());
+const windowObj = P.createWindow();
+scene.add(windowObj);
+const setDayNight = () => { const h = new Date().getHours(); windowObj.userData.setDay(h >= 7 && h < 18); };
+setDayNight();
+setInterval(setDayNight, 10 * 60 * 1000);
 const desk = P.createDesk(); scene.add(desk);
 const lamp = at(P.createLamp(), -0.95, 0, -0.25); scene.add(lamp);
 lampLight.position.set(-0.75, 1.35, -0.25);
@@ -104,6 +109,8 @@ addClickable('skills', books, 0.45);
 addClickable('card', card, 0.18);
 addClickable('workflow', cork, 0.52);
 addClickable('speaker', music, 0.65);
+addClickable('record', music.userData.deck, 0.15);
+addClickable('lamp', lamp, 1.5);
 const worldOf = (key, v = new THREE.Vector3()) => {
   const c = clickables[key];
   if (key === 'avatar') return avatar.headWorld(v);
@@ -121,7 +128,7 @@ const SHOTS = {
   skills: { dir: [0.5, 0.42, 1], dist: 2.2 },
   mug: { dir: [0.3, 0.55, 1], dist: 1.7 },
   card: { dir: [0.12, 1.1, 0.7], dist: 1.25 },
-  workflow: { dir: [1, 0.02, 0.25], dist: 2.7 },
+  workflow: { dir: [0.8, 0.06, 0.75], dist: 2.6 },
   speaker: { dir: [-0.4, 0.3, 1], dist: 3.0 }
 };
 const cam = { pos: new THREE.Vector3(), tgt: new THREE.Vector3(), fromPos: new THREE.Vector3(), fromTgt: new THREE.Vector3(), toPos: new THREE.Vector3(), toTgt: new THREE.Vector3(), t: 1, dur: 1.8, drift: 0 };
@@ -160,11 +167,12 @@ const ui = {
   markers: $('deskMarkers'), tooltip: $('deskTooltip'), hint: $('deskHint'), card: $('bizCard'), cardInner: $('bizCardInner'), cardClose: $('bizCardClose')
 };
 const stationByTarget = (t) => STATIONS.find((s) => s.target === t);
-const targetToStation = { avatar: 'about', data: 'origin', diploma: 'lehre', badge: 'work', projects: 'projects', skills: 'skills', workflow: 'skills', speaker: 'life', card: 'card' };
-const labelFor = (key) => { const st = STATIONS.find((s) => s.key === targetToStation[key]); return st ? st[lang()].label : ''; };
+const targetToStation = { avatar: 'about', data: 'story', diploma: 'career', badge: 'career', projects: 'projects', skills: 'projects', speaker: 'life', workflow: 'next', card: 'card' };
+const TOY_LABEL = { record: { de: 'Platte abspielen', en: 'Play record' }, lamp: { de: 'Licht an/aus', en: 'Light on/off' } };
+const labelFor = (key) => { if (TOY_LABEL[key]) return TOY_LABEL[key][lang()]; const st = STATIONS.find((s) => s.key === targetToStation[key]); return st ? st[lang()].label : ''; };
 
 // Dezente Punkte an den Objekten (ohne Text – Beschriftung kommt beim Hover)
-const markerKeys = ['avatar', 'data', 'diploma', 'badge', 'projects', 'skills', 'speaker', 'card'];
+const markerKeys = ['avatar', 'data', 'diploma', 'projects', 'speaker', 'workflow', 'card'];
 markerKeys.forEach((k) => {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'desk-marker';
@@ -204,6 +212,7 @@ const fillPanel = () => {
   ui.panelTitle.textContent = c.title;
   ui.panelBody.innerHTML = c.html;
   ui.panelBody.scrollTop = 0;
+  updateMusicButtons();
   const prev = STATIONS[(i - 1 + n) % n], next = STATIONS[(i + 1) % n];
   ui.panelPrev.innerHTML = `‹ ${prev[lang()].label}`;
   ui.panelNext.innerHTML = `${next[lang()].label} ›`;
@@ -239,6 +248,24 @@ function closeAll() {
   goTo('home', 0, 0, 1.5);
 }
 ui.panelClose.addEventListener('click', closeAll);
+
+// ---------- Musik ----------
+const updateMusicButtons = () => ui.panelBody.querySelectorAll('[data-music]').forEach((b) => { b.textContent = player.playing ? L().musicStop : L().music; b.classList.toggle('on', player.playing); });
+function toggleMusic() { player.toggle(); updateMusicButtons(); }
+ui.panelBody.addEventListener('click', (e) => { if (e.target.closest('[data-music]')) toggleMusic(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && player.playing) { player.stop(); updateMusicButtons(); } });
+
+// ---------- Echter Bitcoin-Kurs ----------
+const loadBTC = async () => {
+  try {
+    const r = await fetch('https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=chf&days=1');
+    if (!r.ok) return;
+    const j = await r.json();
+    chartScreen.userData.setLive(j.prices.map((p) => p[1]));
+  } catch (_) { /* offline: simulierte Kerzen bleiben */ }
+};
+loadBTC();
+setInterval(() => { if (!document.hidden) loadBTC(); }, 120000);
 
 // ---------- Visitenkarte ----------
 const buildCard = () => {
@@ -322,7 +349,7 @@ const buildProxies = () => {
     const box3 = new THREE.Box3().setFromObject(c.obj);
     const size = box3.getSize(new THREE.Vector3()), center = box3.getCenter(new THREE.Vector3());
     const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(size.x, 0.12), Math.max(size.y, 0.12), Math.max(size.z, 0.12)), proxyMat);
-    m.position.copy(center); m.userData.c = c;
+    m.position.copy(center); m.userData.c = c; m.userData.vol = size.x * size.y * size.z;
     scene.add(m); proxies.push(m);
   });
 };
@@ -330,8 +357,11 @@ const pick = (cx, cy) => {
   const r = canvas.getBoundingClientRect();
   ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  const hit = ray.intersectObjects(proxies, false)[0];
-  return hit ? hit.object.userData.c : null;
+  const hits = ray.intersectObjects(proxies, false);
+  if (!hits.length) return null;
+  // Kleinere Objekte (z.B. Plattenspieler im Musik-Bereich) haben Vorrang
+  hits.sort((x, y) => x.object.userData.vol - y.object.userData.vol);
+  return hits[0].object.userData.c;
 };
 let pendingHover = null;
 canvas.addEventListener('pointermove', (e) => {
@@ -343,6 +373,8 @@ canvas.addEventListener('pointermove', (e) => {
 canvas.addEventListener('pointerleave', () => setHover(null));
 canvas.addEventListener('click', (e) => {
   const c = pick(e.clientX, e.clientY);
+  if (c && c.key === 'record') { toggleMusic(); return; }
+  if (c && c.key === 'lamp') { lamp.userData.on = !lamp.userData.on; return; }
   if (c && targetToStation[c.key]) openStation(targetToStation[c.key]);
   else if (current) closeAll();
 });
@@ -432,9 +464,10 @@ const animate = () => {
   // Intro: Licht geht an
   introT = Math.min(1, introT + dt / 2.2);
   const li = reduced ? 1 : ease(introT);
-  lampLight.intensity = (isLight() ? 1 : 2.2) * li * (1 + Math.sin(t * 9) * 0.01);
+  lampLight.intensity = (lamp.userData.on ? 1 : 0) * (isLight() ? 1 : 2.2) * li * (1 + Math.sin(t * 9) * 0.01);
   screenLight.intensity = (isLight() ? 0.8 : 3.2) * li;
-  lamp.userData.bulbMat.color.setRGB(1 * li + 0.1, 0.89 * li + 0.08, 0.69 * li + 0.06);
+  const lb = lamp.userData.on ? li : 0;
+  lamp.userData.bulbMat.color.setRGB(1 * lb + 0.12, 0.89 * lb + 0.1, 0.69 * lb + 0.08);
 
   // Kamera
   if (cam.t < 1) { cam.t = Math.min(1, cam.t + dt / cam.dur); const e = ease(cam.t); cam.pos.lerpVectors(cam.fromPos, cam.toPos, e); cam.tgt.lerpVectors(cam.fromTgt, cam.toTgt, e); }

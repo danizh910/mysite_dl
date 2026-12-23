@@ -1,4 +1,6 @@
 // Alle Objekte im Raum – jedes ist ein eigenes, wiederverwendbares Modell.
+import { BUCKET } from './content.js';
+import { music as musicPlayer } from './music.js';
 import { THREE, mat, glow, screenMat, rbox, box, cyl, sph, torus, plane, at, rot, group, shadows, canvasTexture, roundRect } from './kit.js';
 
 export const palette = {
@@ -27,22 +29,33 @@ export function createRoom() {
   return g;
 }
 
-// ---------- Fenster mit Zürcher Nacht ----------
+// ---------- Fenster: Zürich bei Tag oder Nacht (nach Uhrzeit) ----------
 export function createWindow() {
   const tex = canvasTexture(512, 512);
-  const { ctx, c } = tex;
-  const sky = ctx.createLinearGradient(0, 0, 0, 512);
-  sky.addColorStop(0, '#060814'); sky.addColorStop(0.7, '#1a1f45'); sky.addColorStop(1, '#3a2a55');
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 60; i++) { ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.7})`; ctx.fillRect(Math.random() * 512, Math.random() * 280, 2, 2); }
-  ctx.fillStyle = '#e8e6ff'; ctx.beginPath(); ctx.arc(390, 90, 26, 0, Math.PI * 2); ctx.fill();
-  // Silhouette: Hügel + Häuser + zwei Kirchtürme
-  ctx.fillStyle = '#0b0d1c';
-  ctx.beginPath(); ctx.moveTo(0, 380); ctx.quadraticCurveTo(160, 300, 330, 350); ctx.quadraticCurveTo(430, 380, 512, 330); ctx.lineTo(512, 512); ctx.lineTo(0, 512); ctx.fill();
-  let x = 0;
-  while (x < 512) { const w = 24 + Math.random() * 40, h = 40 + Math.random() * 90; ctx.fillRect(x, 512 - h, w, h); for (let wy = 512 - h + 8; wy < 500; wy += 14) for (let wx = x + 5; wx < x + w - 6; wx += 10) if (Math.random() < 0.35) { ctx.fillStyle = Math.random() < 0.8 ? '#ffcf7a' : '#7ff0ff'; ctx.fillRect(wx, wy, 4, 6); ctx.fillStyle = '#0b0d1c'; } x += w + 2; }
-  [[170, 300], [215, 300]].forEach(([tx]) => { ctx.fillRect(tx, 330, 26, 182); ctx.beginPath(); ctx.moveTo(tx - 2, 330); ctx.lineTo(tx + 13, 290); ctx.lineTo(tx + 28, 330); ctx.fill(); });
-  tex.t.needsUpdate = true;
+  const { ctx } = tex;
+  // Silhouette einmal zufällig erzeugen, dann je nach Tageszeit einfärben
+  const houses = []; let x = 0;
+  while (x < 512) { const w = 24 + Math.random() * 40, h = 40 + Math.random() * 90; const win = []; for (let wy = 512 - h + 8; wy < 500; wy += 14) for (let wx = x + 5; wx < x + w - 6; wx += 10) if (Math.random() < 0.35) win.push([wx, wy, Math.random() < 0.8]); houses.push({ x, w, h, win }); x += w + 2; }
+  const stars = Array.from({ length: 60 }, () => [Math.random() * 512, Math.random() * 280, Math.random() * 0.7]);
+  const draw = (day) => {
+    const sky = ctx.createLinearGradient(0, 0, 0, 512);
+    if (day) { sky.addColorStop(0, '#6fb7ff'); sky.addColorStop(0.7, '#bfe2ff'); sky.addColorStop(1, '#ffe7c4'); }
+    else { sky.addColorStop(0, '#060814'); sky.addColorStop(0.7, '#1a1f45'); sky.addColorStop(1, '#3a2a55'); }
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, 512, 512);
+    if (!day) stars.forEach(([sx, sy, a]) => { ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(sx, sy, 2, 2); });
+    ctx.fillStyle = day ? '#fff6d6' : '#e8e6ff'; ctx.beginPath(); ctx.arc(390, 90, day ? 34 : 26, 0, Math.PI * 2); ctx.fill();
+    const fg = day ? '#5b6b86' : '#0b0d1c';
+    ctx.fillStyle = day ? '#7f93ad' : '#0b0d1c';
+    ctx.beginPath(); ctx.moveTo(0, 380); ctx.quadraticCurveTo(160, 300, 330, 350); ctx.quadraticCurveTo(430, 380, 512, 330); ctx.lineTo(512, 512); ctx.lineTo(0, 512); ctx.fill();
+    houses.forEach(({ x: hx, w, h, win }) => {
+      ctx.fillStyle = fg; ctx.fillRect(hx, 512 - h, w, h);
+      if (!day) win.forEach(([wx, wy, warm]) => { ctx.fillStyle = warm ? '#ffcf7a' : '#7ff0ff'; ctx.fillRect(wx, wy, 4, 6); });
+    });
+    ctx.fillStyle = fg;
+    [170, 215].forEach((tx) => { ctx.fillRect(tx, 330, 26, 182); ctx.beginPath(); ctx.moveTo(tx - 2, 330); ctx.lineTo(tx + 13, 290); ctx.lineTo(tx + 28, 330); ctx.fill(); });
+    tex.t.needsUpdate = true;
+  };
+  draw(false);
   const frameMat = mat(0x2a2d3d);
   const g = group(
     rbox(1.5, 1.3, 0.08, frameMat, 0.03),
@@ -52,6 +65,7 @@ export function createWindow() {
     at(rbox(1.7, 0.06, 0.18, mat(palette.cream), 0.02), 0, -0.68, 0.06)
   );
   at(rot(g, 0, Math.PI / 2, 0), -3.48, 1.8, 0.9);
+  g.userData.setDay = draw;
   return g;
 }
 
@@ -82,7 +96,7 @@ export function createLamp() {
   const bulbMat = glow(0xffe2b0);
   const bulb = at(sph(0.045, bulbMat, 12, 10), 0.2, 1.37, 0);
   g.add(head, bulb);
-  g.userData = { bulbMat };
+  g.userData = { bulbMat, on: true };
   return shadows(g);
 }
 
@@ -147,38 +161,61 @@ export function createProjectScreen(projects) {
   return g;
 }
 
-// Chart-Screen mit Live-Kerzen
+// Chart-Screen: echter BTC/CHF-Kurs (CoinGecko), sonst simulierte Kerzen
 export function createChartScreen() {
-  const tex = canvasTexture(640, 400);
+  const tex = canvasTexture(800, 500);
   const { ctx, c } = tex;
+  const W = c.width, H = c.height;
   const candles = []; let price = 100;
   for (let i = 0; i < 30; i++) { const o = price; price += (Math.random() - 0.44) * 4; candles.push({ o, c: price, h: Math.max(o, price) + Math.random() * 2, l: Math.min(o, price) - Math.random() * 2 }); }
-  const draw = () => {
-    ctx.fillStyle = '#070a11'; ctx.fillRect(0, 0, c.width, c.height);
+  let live = null; // { prices: number[], last, change }
+  const header = (label, value, chg) => {
+    ctx.fillStyle = '#edf0ff'; ctx.font = 'bold 34px "Space Mono", monospace'; ctx.fillText(label, 30, 56);
+    if (value) { ctx.fillStyle = '#9aa3c0'; ctx.font = '26px "Space Mono", monospace'; ctx.fillText(value, 30, 94); }
+    ctx.fillStyle = chg >= 0 ? '#2ee6a6' : '#ff5c7a'; ctx.textAlign = 'right'; ctx.font = 'bold 34px "Space Mono", monospace';
+    ctx.fillText((chg >= 0 ? '+' : '') + chg.toFixed(2) + '%', W - 30, 56); ctx.textAlign = 'left';
+  };
+  const grid = () => {
+    ctx.fillStyle = '#070a11'; ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = 'rgba(0,229,255,0.07)'; ctx.lineWidth = 1;
-    for (let y = 80; y < c.height; y += 50) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(c.width, y); ctx.stroke(); }
+    for (let y = 130; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  };
+  const drawLive = () => {
+    grid();
+    const p = live.prices, mx = Math.max(...p), mn = Math.min(...p);
+    const X = (i) => 30 + (i / (p.length - 1)) * (W - 60), Y = (v) => 140 + (1 - (v - mn) / (mx - mn || 1)) * (H - 190);
+    const up = live.change >= 0, col = up ? '#2ee6a6' : '#ff5c7a';
+    const grad = ctx.createLinearGradient(0, 140, 0, H); grad.addColorStop(0, up ? 'rgba(46,230,166,0.28)' : 'rgba(255,92,122,0.28)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.beginPath(); p.forEach((v, i) => (i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)))); ctx.lineTo(X(p.length - 1), H); ctx.lineTo(X(0), H); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+    ctx.beginPath(); p.forEach((v, i) => (i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)))); ctx.strokeStyle = col; ctx.lineWidth = 3.5; ctx.stroke();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(p.length - 1), Y(live.last), 7, 0, Math.PI * 2); ctx.fill();
+    header('BTC/CHF', 'CHF ' + Math.round(live.last).toLocaleString('de-CH') + ' · 24h · live', live.change);
+    tex.t.needsUpdate = true;
+  };
+  const drawSim = () => {
+    grid();
     const vals = candles.flatMap((k) => [k.h, k.l]); const mx = Math.max(...vals), mn = Math.min(...vals);
-    const y = (v) => 90 + (1 - (v - mn) / (mx - mn || 1)) * 280;
-    const w = (c.width - 50) / candles.length;
+    const y = (v) => 140 + (1 - (v - mn) / (mx - mn || 1)) * (H - 190);
+    const w = (W - 60) / candles.length;
     candles.forEach((k, i) => {
-      const up = k.c >= k.o, x = 25 + i * w + w / 2;
-      ctx.strokeStyle = ctx.fillStyle = up ? '#2ee6a6' : '#ff5c7a';
+      const upC = k.c >= k.o, x = 30 + i * w + w / 2;
+      ctx.strokeStyle = ctx.fillStyle = upC ? '#2ee6a6' : '#ff5c7a'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(x, y(k.h)); ctx.lineTo(x, y(k.l)); ctx.stroke();
       ctx.fillRect(x - w * 0.32, Math.min(y(k.o), y(k.c)), w * 0.64, Math.max(2, Math.abs(y(k.o) - y(k.c))));
     });
-    const chg = ((candles.at(-1).c - candles[0].o) / candles[0].o) * 100;
-    ctx.fillStyle = '#edf0ff'; ctx.font = 'bold 30px "Space Mono", monospace'; ctx.fillText('BTC/CHF', 26, 50);
-    ctx.fillStyle = chg >= 0 ? '#2ee6a6' : '#ff5c7a'; ctx.textAlign = 'right'; ctx.fillText((chg >= 0 ? '+' : '') + chg.toFixed(2) + '%', c.width - 26, 50); ctx.textAlign = 'left';
+    header('BTC/CHF', '', ((candles.at(-1).c - candles[0].o) / candles[0].o) * 100);
     tex.t.needsUpdate = true;
   };
-  draw();
-  let acc = 0;
+  drawSim();
+  let acc = 0, pulse = 0;
   const g = screenFrame(1.1, 0.69, tex.t);
+  g.userData.setLive = (prices) => { if (prices && prices.length > 10) { const first = prices[0], last = prices.at(-1); live = { prices, last, change: ((last - first) / first) * 100 }; drawLive(); } };
   g.userData.tick = (dt) => {
-    acc += dt; if (acc < 0.22) return; acc = 0;
+    acc += dt; if (acc < 0.25) return; acc = 0;
+    if (live) { pulse++; if (pulse % 8 === 0) drawLive(); return; }
     const last = candles.at(-1); last.c += (Math.random() - 0.47) * 1.4; last.h = Math.max(last.h, last.c); last.l = Math.min(last.l, last.c);
     if (Math.random() < 0.1) { candles.shift(); candles.push({ o: last.c, c: last.c, h: last.c, l: last.c }); }
-    draw();
+    drawSim();
   };
   return g;
 }
@@ -260,30 +297,34 @@ export function createDiploma() {
   return group(rbox(0.86, 0.66, 0.05, frame, 0.015), at(plane(0.78, 0.58, screenMat(tex.t, 0xbdbdbd)), 0, 0, 0.026));
 }
 
+// Pinnwand mit Bucketlist-Postkarten
 export function createCorkboard(getLang) {
-  const tex = canvasTexture(640, 460);
+  const tex = canvasTexture(900, 640);
+  const cols = ['#fff27a', '#7ff0ff', '#ffb2d9', '#b9ff9a', '#ffd3a5', '#d6c8ff'];
+  const icons = ['🪂', '🇧🇷', '🦧', '🗿', '🚂', '🇩🇪'];
+  const tilt = [-0.05, 0.04, -0.03, 0.05, -0.04, 0.03];
   const draw = () => {
     const { ctx, c } = tex;
     ctx.fillStyle = '#b48a5c'; ctx.fillRect(0, 0, c.width, c.height);
-    for (let i = 0; i < 900; i++) { ctx.fillStyle = `rgba(80,50,20,${Math.random() * 0.25})`; ctx.fillRect(Math.random() * 640, Math.random() * 460, 2, 2); }
-    const notes = getLang() === 'en'
-      ? [['1', 'Understand', 'the problem'], ['2', 'Build', 'step by step'], ['3', 'Use AI', 'wisely'], ['4', 'Test &', 'document']]
-      : [['1', 'Problem', 'verstehen'], ['2', 'Schritt für', 'Schritt bauen'], ['3', 'AI sinnvoll', 'einsetzen'], ['4', 'Testen &', 'dokumentieren']];
-    const cols = ['#fff27a', '#7ff0ff', '#ffb2d9', '#b9ff9a'];
-    notes.forEach(([n, a, b], i) => {
-      const x = 40 + (i % 2) * 300, y = 30 + Math.floor(i / 2) * 210;
-      ctx.save(); ctx.translate(x + 130, y + 90); ctx.rotate((i % 2 ? 1 : -1) * 0.045); ctx.translate(-130, -90);
-      ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(6, 8, 260, 180);
-      ctx.fillStyle = cols[i]; ctx.fillRect(0, 0, 260, 180);
-      ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(130, 12, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#222'; ctx.font = 'bold 40px "Space Mono", monospace'; ctx.fillText(n, 18, 62);
-      ctx.font = '28px "Space Mono", monospace'; ctx.fillText(a, 18, 112); ctx.fillText(b, 18, 148);
-      ctx.restore();
+    for (let i = 0; i < 1400; i++) { ctx.fillStyle = `rgba(80,50,20,${Math.random() * 0.22})`; ctx.fillRect(Math.random() * c.width, Math.random() * c.height, 2, 2); }
+    ctx.fillStyle = '#2b1d12'; ctx.font = 'bold 40px "Space Mono", monospace'; ctx.fillText(getLang() === 'en' ? 'BUCKET LIST' : 'BUCKETLIST', 34, 58);
+    BUCKET[getLang()].forEach((txt, i) => {
+      const x = 34 + (i % 3) * 285, y = 90 + Math.floor(i / 3) * 270;
+      ctx.save(); ctx.translate(x + 125, y + 115); ctx.rotate(tilt[i]); ctx.translate(-125, -115);
+      ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(7, 9, 250, 230);
+      ctx.fillStyle = cols[i]; ctx.fillRect(0, 0, 250, 230);
+      ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(125, 14, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '64px serif'; ctx.textAlign = 'center'; ctx.fillText(icons[i], 125, 104);
+      ctx.fillStyle = '#222'; ctx.font = 'bold 24px "Space Mono", monospace';
+      const words = txt.split(' '); const lines = []; let line = '';
+      words.forEach((w) => { if ((line + ' ' + w).trim().length > 15) { lines.push(line.trim()); line = w; } else line += ' ' + w; }); lines.push(line.trim());
+      lines.slice(0, 3).forEach((l, j) => ctx.fillText(l, 125, 152 + j * 30));
+      ctx.textAlign = 'left'; ctx.restore();
     });
     tex.t.needsUpdate = true;
   };
   draw();
-  const g = group(rbox(1.1, 0.8, 0.045, mat(0x6b4b2e), 0.02), at(plane(1.02, 0.73, screenMat(tex.t, 0xcccccc)), 0, 0, 0.024));
+  const g = group(rbox(1.3, 0.94, 0.045, mat(0x6b4b2e), 0.02), at(plane(1.22, 0.87, screenMat(tex.t, 0xd6d6d6)), 0, 0, 0.024));
   g.userData.redraw = draw;
   return g;
 }
@@ -307,12 +348,17 @@ export function createMusicCorner() {
   const record = at(cyl(0.13, 0.13, 0.008, mat(0x0a0a0c), 32), -0.04, 0.066, 0.02);
   const label = at(cyl(0.04, 0.04, 0.01, mat(palette.coral), 16), -0.04, 0.068, 0.02);
   const arm = at(rot(box(0.012, 0.01, 0.17, mat(palette.steel)), 0, 0.5, 0), 0.13, 0.075, 0.0);
-  g.add(left, right, deck, record, label, arm);
-  g.userData.tick = (dt, t) => {
-    record.rotation.y += dt * 3.5; label.rotation.y = record.rotation.y;
-    const beat = Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 * 2.3)), 8);
-    [left, right].forEach((s) => s.userData.cone.scale.setScalar(1 + beat * 0.25));
+  g.add(left, right);
+  g.userData.tick = (dt) => {
+    const on = musicPlayer.playing;
+    record.rotation.y += dt * (on ? 3.5 : 0.25); label.rotation.y = record.rotation.y;
+    const beat = musicPlayer.beat();
+    [left, right].forEach((s) => s.userData.cone.scale.setScalar(1 + beat * 0.3));
+    arm.rotation.y = on ? 0.75 : 0.5;
   };
+  const deckG = group(deck, record, label, arm);
+  g.add(deckG);
+  g.userData.deck = deckG;
   return shadows(g);
 }
 
