@@ -62,8 +62,8 @@ export const PROJECTS = [
     title: 'DO Crypto',
     live: 'https://do-crypto.vercel.app', repo: 'https://github.com/danizh910/DO-Crypto',
     tags: ['Web3', 'Sepolia Testnet'],
-    de: 'Entstanden während meines Einsatzes im Krypto-Team: Prototyp einer Krypto-Bank mit Vaults, Staking und Compliance, live auf dem Ethereum-Testnet.',
-    en: 'Built during my rotation in the crypto team: a crypto bank prototype with vaults, staking and compliance, live on the Ethereum testnet.'
+    de: 'Entstanden während meines Einsatzes im Digital Asset Hub: Prototyp einer Krypto-Bank mit Vaults, Staking und Compliance, live auf dem Ethereum-Testnet.',
+    en: 'Built during my rotation in the Digital Asset Hub: a crypto bank prototype with vaults, staking and compliance, live on the Ethereum testnet.'
   }
 ];
 
@@ -137,9 +137,9 @@ export const STATIONS = [
         <li><span class="dt-year">2023</span><strong>Lehre bei der Zürcher Kantonalbank</strong><span>Hätte ich am Anfang nie gedacht. Als einer der Ersten in dieser Lehre durfte ich meine Einsätze ziemlich frei wählen.</span></li>
         <li><span class="dt-year">Basislehrjahr</span><strong>Grundlagen</strong><span>8 Monate extern, 4 Monate bei der ZKB.</span></li>
         <li><span class="dt-year">8 Monate</span><strong>Dokumentenmanagement</strong></li>
-        <li><span class="dt-year">Einsatz</span><strong>Digital Onboarding</strong></li>
-        <li><span class="dt-year">Einsatz</span><strong>Krypto-Team</strong><span>Hier ist auch DO Crypto entstanden, ein Prototyp einer Krypto-Bank.</span></li>
-        <li><span class="dt-year">Aktuell</span><strong>Business Engineer im Asset Management</strong><span>Prozesse und Plattform rund um Fonds, institutionelle Kunden und Pensionskassen.</span></li>
+        <li><span class="dt-year">8 Monate</span><strong>Digital Onboarding</strong></li>
+        <li><span class="dt-year">8 Monate</span><strong>Digital Asset Hub</strong><span>Das Krypto-Team der ZKB. Hier ist auch DO Crypto entstanden, ein Prototyp einer Krypto-Bank.</span></li>
+        <li><span class="dt-year">Aktuell · ca. 15 Monate</span><strong>Business Engineer im Asset Management</strong><span>Prozesse und Plattform rund um Fonds, institutionelle Kunden und Pensionskassen.</span></li>
         <li><span class="dt-year">Parallel</span><strong>Berufsmaturität, technische Richtung</strong><span>Abschluss zusammen mit der Lehre im Sommer 2027.</span></li>
       </ol>` },
     en: { label: 'Path', title: 'From cables to code.', html: `
@@ -150,9 +150,9 @@ export const STATIONS = [
         <li><span class="dt-year">2023</span><strong>Apprenticeship at Zürcher Kantonalbank</strong><span>Didn\'t expect that at first. As one of the first in this apprenticeship I could choose my rotations fairly freely.</span></li>
         <li><span class="dt-year">Foundation year</span><strong>Basics</strong><span>8 months external, 4 months at ZKB.</span></li>
         <li><span class="dt-year">8 months</span><strong>Document management</strong></li>
-        <li><span class="dt-year">Rotation</span><strong>Digital onboarding</strong></li>
-        <li><span class="dt-year">Rotation</span><strong>Crypto team</strong><span>Where DO Crypto came to life, a prototype of a crypto bank.</span></li>
-        <li><span class="dt-year">Now</span><strong>Business Engineer in Asset Management</strong><span>Processes and platform around funds, institutional clients and pension funds.</span></li>
+        <li><span class="dt-year">8 months</span><strong>Digital onboarding</strong></li>
+        <li><span class="dt-year">8 months</span><strong>Digital Asset Hub</strong><span>ZKB\'s crypto team. Where DO Crypto came to life, a prototype of a crypto bank.</span></li>
+        <li><span class="dt-year">Now · approx. 15 months</span><strong>Business Engineer in Asset Management</strong><span>Processes and platform around funds, institutional clients and pension funds.</span></li>
         <li><span class="dt-year">In parallel</span><strong>Vocational baccalaureate, technical track</strong><span>Graduating together with the apprenticeship in summer 2027.</span></li>
       </ol>` }
   },

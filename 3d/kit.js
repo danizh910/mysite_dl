@@ -6,7 +6,7 @@ export { RoundedBoxGeometry };
 // Sauberes, mattes Material (wie lackiertes Holz/Kunststoff) – wirkt mit dem Umgebungslicht weich und hochwertig
 export const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.72, metalness: 0, envMapIntensity: 0.55, ...extra });
 export const glow = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, toneMapped: false, ...extra });
-export const screenMat = (map, color = 0xdedede) => new THREE.MeshBasicMaterial({ map, color, toneMapped: false });
+export const screenMat = (map, color = 0xf0f0f0) => new THREE.MeshBasicMaterial({ map, color, toneMapped: false });
 
 const geoCache = new Map();
 const cached = (key, make) => { if (!geoCache.has(key)) geoCache.set(key, make()); return geoCache.get(key); };
@@ -28,12 +28,16 @@ export const rot = (o, x = 0, y = 0, z = 0) => { o.rotation.set(x, y, z); return
 export const group = (...children) => { const g = new THREE.Group(); children.forEach((c) => g.add(c)); return g; };
 export const shadows = (o, cast = true, recv = true) => { o.traverse((c) => { if (c.isMesh) { c.castShadow = cast; c.receiveShadow = recv; } }); return o; };
 
-export const canvasTexture = (w, h) => {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
+// Canvas-Texturen mit doppelter Auflösung (Zeichencode arbeitet in logischen Pixeln)
+export const TEX_SCALE = 2;
+export const canvasTexture = (w, h, scale = TEX_SCALE) => {
+  const c = document.createElement('canvas'); c.width = w * scale; c.height = h * scale;
+  const ctx = c.getContext('2d'); ctx.scale(scale, scale);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return { c, ctx: c.getContext('2d'), t };
+  t.anisotropy = 16;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  return { c: { width: w, height: h, el: c }, ctx, t, w, h };
 };
 
 export const roundRect = (ctx, x, y, w, h, r) => {

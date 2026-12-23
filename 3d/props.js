@@ -121,7 +121,7 @@ export function createLaptop() {
 // ---------- Bildschirme ----------
 const screenFrame = (w, h, tex) => {
   const frame = mat(0x101117);
-  const g = group(rbox(w + 0.1, h + 0.1, 0.06, frame, 0.025), at(plane(w, h, screenMat(tex, 0xc9c9c9)), 0, 0, 0.031));
+  const g = group(rbox(w + 0.1, h + 0.1, 0.06, frame, 0.025), at(plane(w, h, screenMat(tex, 0xf2f2f2)), 0, 0, 0.031));
   g.add(at(box(0.06, 0.25, 0.04, frame), 0, 0, -0.06)); // Wandhalter
   return g;
 };

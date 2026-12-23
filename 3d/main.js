@@ -20,10 +20,11 @@ const isLight = () => document.documentElement.getAttribute('data-theme') === 'l
 let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference: 'high-performance' });
-} catch (err) { stage.classList.add('desk-failed'); throw err; }
+} catch (err) { stage.classList.add('desk-failed'); document.body.classList.add('no3d'); throw err; }
 // Auflösung passt sich der Leistung an (siehe adaptQuality)
 const DPR_MAX = Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2);
-let dpr = Math.min(DPR_MAX, isMobile ? 1.25 : 1.5);
+const DPR_MIN = Math.min(1, window.devicePixelRatio);
+let dpr = Math.min(DPR_MAX, isMobile ? 1.5 : Math.max(1.5, window.devicePixelRatio));
 renderer.setPixelRatio(dpr);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -450,9 +451,11 @@ const adaptQuality = (dt) => {
   ftAcc += dt; ftN++;
   if (ftN < 45) return;
   const avg = ftAcc / ftN; ftAcc = 0; ftN = 0;
-  const next = avg > 0.024 ? Math.max(0.75, dpr - 0.25) : avg < 0.0125 ? Math.min(DPR_MAX, dpr + 0.25) : dpr;
+  // Bei Bedarf zuerst Schatten opfern, die Auflösung fällt nie unter 1 (sonst wird alles unscharf)
+  if (avg > 0.03 && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); return; }
+  const next = avg > 0.024 ? Math.max(DPR_MIN, dpr - 0.25) : avg < 0.0125 ? Math.min(DPR_MAX, dpr + 0.25) : dpr;
   if (next !== dpr) { dpr = next; renderer.setPixelRatio(dpr); resize(); }
-  if (avg > 0.04 && renderer.shadowMap.enabled && dpr <= 0.75) { renderer.shadowMap.enabled = false; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); }
+  if (false) { renderer.shadowMap.enabled = false; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); }
 };
 
 const animate = () => {
@@ -509,6 +512,8 @@ applyTheme();
 applyLang();
 resize();
 buildProxies();
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+scene.traverse((o) => { const m = o.material; if (m && m.map) { m.map.anisotropy = maxAniso; m.map.needsUpdate = true; } });
 goTo('home', 0, 0, 0.01);
 const startShot = computeShot('home');
 cam.pos.copy(startShot.pos).add(new THREE.Vector3(2.5, 2.2, 4));

@@ -1018,12 +1018,22 @@
     .p3-play { font: inherit; font-size: .78rem; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; margin-top: 6px; }
     .p3-play.on, .p3-play:hover { background: var(--accent); color: #05070c; }
     @media (max-width: 520px) { .p3-bucket { grid-template-columns: 1fr; } }
+
+    /* ---------- Nur noch 3D-Navigation; klassische Seite nur als Fallback ---------- */
+    body:not(.no3d) #mainNav, body:not(.no3d) #mobileMenuBtn, body:not(.no3d) main#top, body:not(.no3d) footer, body:not(.no3d) #scrollTop { display: none !important; }
+    body:not(.no3d) { overflow: hidden; }
+    body.no3d .desk-stage { display: none; }
   </style>
 </head>
 <body>
+  <script>
+    // Ohne WebGL oder wenn 3D nicht lädt: klassische Seite zeigen
+    (function () { try { var c = document.createElement("canvas"); if (!(c.getContext("webgl2") || c.getContext("webgl"))) document.body.classList.add("no3d"); } catch (e) { document.body.classList.add("no3d"); }
+      setTimeout(function () { var st = document.getElementById("deskStage"); if (st && !st.classList.contains("desk-ready")) document.body.classList.add("no3d"); }, 12000); })();
+  </script>
   <nav aria-label="Hauptnavigation">
     <div class="nav-inner">
-      <a href="#top" class="nav-logo" aria-label="Daniel Luterbach Startseite">
+      <a href="#" class="nav-logo" aria-label="Daniel Luterbach Startseite" onclick="window.__desk && window.__desk.closeAll(); return false;">
         <span class="logo-mark" aria-hidden="true">DL</span>
       </a>
       <button id="mobileMenuBtn" class="mobile-menu" type="button" aria-expanded="false" aria-controls="mainNav" data-i18n="mobile_menu">Menü</button>
